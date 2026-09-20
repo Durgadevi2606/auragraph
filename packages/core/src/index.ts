@@ -1,0 +1,160 @@
+/**
+ * @auragraph/core — Public API Surface
+ *
+ * AuraGraph is an embeddable TypeScript library that makes web charts
+ * explorable by ear and keyboard for blind and low-vision users.
+ *
+ * GRAMMAR VERSION: ASL-1
+ * Changing timbre/earcon meaning is a breaking change for users'
+ * learned associations, even though it is not a code break.
+ * (AG-TSS-008 §9)
+ *
+ * @packageDocumentation
+ */
+
+// ── Re-export public types ──
+export type {
+  ChartModel,
+  ChartModelInput,
+  ChartType,
+  DataPoint,
+  DataPointInput,
+  Series,
+  SeriesInput,
+  Axis,
+  AxisInput,
+  AxisType,
+  ScaleMode,
+  ScaleType,
+  VoiceId,
+  LandmarkType,
+  EarconId,
+  ExtractionTier,
+  Provenance,
+  Landmark,
+  SeriesStats,
+  TrendDirection,
+  Analysis,
+  AudioEvent,
+  SpeechEvent,
+  SonificationPlan,
+  Tier,
+  SpeechMode,
+  Verbosity,
+  InstanceStatus,
+  Preferences,
+  AudioPreferences,
+  SpeechPreferences,
+} from './domain/model/types.js';
+
+export { DEFAULT_PREFERENCES } from './domain/model/types.js';
+
+// ── Re-export validation ──
+export { parseChartModel } from './domain/model/validate.js';
+export type { ParseResult } from './domain/model/validate.js';
+export {
+  sanitizeString,
+  sanitizeTitle,
+  sanitizeLabel,
+  coerceY,
+  coerceX,
+  findPollutionKey,
+  MAX_TITLE_LENGTH,
+  MAX_LABEL_LENGTH,
+  MAX_POINTS,
+  MAX_SERIES_CONCURRENT,
+} from './domain/model/sanitize.js';
+
+// ── Re-export mapping ──
+export {
+  valueToMidi,
+  midiToFrequency,
+  snapToScale,
+  normalizeValue,
+  generateScaleNotes,
+  indexToPan,
+  computeSlopeChirp,
+  calculateOverviewTiming,
+  getVoiceRegister,
+  MIDI_C3,
+  MIDI_C6,
+  PAN_MIN,
+  PAN_MAX,
+  A4_FREQUENCY,
+  A4_MIDI,
+  SLOPE_FLAT_THRESHOLD,
+  MAX_CHIRP_SEMITONES,
+  PENTATONIC_INTERVALS,
+  DIATONIC_INTERVALS,
+  CHROMATIC_INTERVALS,
+} from './domain/mapping/index.js';
+export type {
+  ValueToMidiOptions,
+  IndexToPanOptions,
+  SlopeChirpResult,
+  OverviewTiming,
+  VoiceRegister,
+} from './domain/mapping/index.js';
+
+// ── Re-export analysis ──
+export {
+  computeStats,
+  detectLandmarks,
+  lttb,
+  analyzeModel,
+  MAX_LANDMARKS_DEFAULT,
+  MIN_PROMINENCE_THRESHOLD,
+} from './domain/analysis/index.js';
+
+// ── Re-export planner ──
+export { buildPlan } from './domain/planner/index.js';
+export type { PlanOptions } from './domain/planner/index.js';
+
+// ── Re-export formatter ──
+export {
+  formatPointAnnouncement,
+  formatPreamble,
+  formatLandmarkTag,
+  LANDMARK_NAMES,
+} from './domain/formatter/index.js';
+export type { FormatPointOptions } from './domain/formatter/index.js';
+
+// ── Re-export FSM ──
+export {
+  createCursor,
+  moveNext,
+  movePrev,
+  jumpForward,
+  jumpBackward,
+  moveToStart,
+  moveToEnd,
+  moveNextSeries,
+  movePrevSeries,
+  soloSeries,
+  moveToPoint,
+  createTierMachine,
+  transitionTier,
+} from './domain/fsm/index.js';
+export type {
+  CursorState,
+  MoveResult,
+  TierMachineState,
+  TierEvent,
+} from './domain/fsm/index.js';
+
+// ── Re-export errors ──
+export { AuraGraphError, ErrorCode } from './errors.js';
+export type { ErrorCodeValue } from './errors.js';
+
+// ── Version constants ──
+
+/** Library version — follows SemVer strictly */
+export const VERSION = '0.0.1';
+
+/**
+ * Sound grammar version.
+ * Changing this is a BREAKING CHANGE for users' learned associations.
+ * Requires a major version + release-note guidance.
+ * Muscle memory is an API. (AG-TSS-008 §9)
+ */
+export const GRAMMAR_VERSION = 'ASL-1';
