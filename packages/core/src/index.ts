@@ -142,6 +142,44 @@ export type {
   TierEvent,
 } from './domain/fsm/index.js';
 
+// ── Re-export audio engine (shell) ──
+export {
+  getAudioContext,
+  ensureAudioContext,
+  closeAudioContext,
+  setupVisibilityListener,
+  AudioBus,
+  playVoice,
+  playEarcon,
+  realizeEvent,
+  EARCON_RELATIVE_GAIN,
+  DRONE_RELATIVE_GAIN,
+  COMPRESSOR_THRESHOLD_DB,
+  COMPRESSOR_RATIO,
+  COMPRESSOR_KNEE,
+  COMPRESSOR_ATTACK_SEC,
+  COMPRESSOR_RELEASE_SEC,
+} from './shell/audio/index.js';
+export type {
+  AudioBusNodes,
+  PlayVoiceOptions,
+  ActiveVoiceHandle,
+  PlayEarconOptions,
+  ActiveEarconHandle,
+  RealizedEventHandle,
+} from './shell/audio/index.js';
+
+// ── Re-export scheduler (shell) ──
+export {
+  LookaheadScheduler,
+  SCHEDULER_INTERVAL_MS,
+  SCHEDULER_LOOKAHEAD_MS,
+} from './shell/scheduler/index.js';
+export type {
+  SchedulerStatus,
+  SchedulerCallbacks,
+} from './shell/scheduler/index.js';
+
 // ── Re-export errors ──
 export { AuraGraphError, ErrorCode } from './errors.js';
 export type { ErrorCodeValue } from './errors.js';

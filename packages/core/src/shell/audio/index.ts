@@ -1,16 +1,19 @@
 /**
  * @module shell/audio
- * Voice synthesis, earcon library, mixing bus, limiter.
+ * Voice synthesis, earcon library, mixing bus, limiter, and context lifecycle.
  * IMPURE — uses Web Audio API.
  *
  * Safety rules (AG-SDS-003 §8, AG-REV-001 §S-9):
- * - ≥ 8 ms attack, ≥ 10 ms release on every voice (no clicks)
+ * - >= 8 ms attack, >= 10 ms release on every voice (no clicks)
  * - Master DynamicsCompressorNode limiter
- * - −3 dBFS ceiling verified by offline render
- * - No sustained energy in 2–5 kHz irritation band above −20 dB
+ * - -3 dBFS ceiling verified by offline render
+ * - No sustained energy in 2–5 kHz irritation band above -20 dB
  * - AudioContext created ONLY on user gesture
  * - On visibilitychange to hidden: suspend and stop
  */
 
-// Placeholder — implemented in AG-10..AG-14
-export {};
+export * from './context';
+export * from './bus';
+export * from './voices';
+export * from './earcons';
+export * from './realize';
