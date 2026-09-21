@@ -12,5 +12,5 @@
  * (WCAG 2.1.4 Character Key Shortcuts).
  */
 
-// Placeholder — implemented in AG-19
-export {};
+export { bindKeyboardController } from './keyboard.js';
+export type { KeyboardActions } from './keyboard.js';

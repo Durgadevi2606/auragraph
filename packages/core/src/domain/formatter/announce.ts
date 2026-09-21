@@ -48,7 +48,7 @@ export function formatPointAnnouncement(
   options?: FormatPointOptions
 ): string {
   const verbosity = options?.verbosity ?? 'normal';
-  const yStr = point.y !== null ? point.yLabel : 'no data';
+  const yStr = point.y !== null ? (point.yLabel ?? String(point.y)) : 'no data';
   const unitStr = options?.unit ? ` ${options.unit}` : '';
   const landmarkStr = options?.landmark
     ? `, ${LANDMARK_NAMES[options.landmark.type]}`
@@ -58,7 +58,7 @@ export function formatPointAnnouncement(
     return yStr;
   }
 
-  const xStr = point.xLabel;
+  const xStr = point.xLabel ?? String(point.x);
 
   if (verbosity === 'normal') {
     return `${xStr}, ${yStr}${unitStr}${landmarkStr}`;
@@ -67,7 +67,7 @@ export function formatPointAnnouncement(
   // Verbose
   const seriesStr = options?.seriesName ? `${options.seriesName}, ` : '';
   const total = options?.totalPoints ?? 0;
-  const idx = (options?.pointIndex ?? point.index) + 1;
+  const idx = (options?.pointIndex ?? point.index ?? 0) + 1;
   const countStr = total > 0 ? `, point ${idx} of ${total}` : '';
 
   return `${seriesStr}${xStr}, ${yStr}${unitStr}${landmarkStr}${countStr}`;
@@ -95,8 +95,8 @@ export function formatPreamble(
 
   const firstPt = points[0];
   const lastPt = points[points.length - 1];
-  const xMinStr = firstPt ? firstPt.xLabel : '';
-  const xMaxStr = lastPt ? lastPt.xLabel : '';
+  const xMinStr = firstPt ? (firstPt.xLabel ?? String(firstPt.x)) : '';
+  const xMaxStr = lastPt ? (lastPt.xLabel ?? String(lastPt.x)) : '';
 
   const xLabel = model.xAxis.label || 'X';
   const yLabel = model.yAxis.label || 'Y';

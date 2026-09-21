@@ -102,6 +102,23 @@ export class AudioBus {
   }
 
   /**
+   * Alias for setVolume per public API contract.
+   */
+  public setMasterVolume(volume: number): void {
+    this.setVolume(volume);
+  }
+
+  /**
+   * Stops all active audio output with a 10ms ramp-down.
+   */
+  public stopAll(): void {
+    const now = this.ctx.currentTime;
+    this.nodes.masterGain.gain.cancelScheduledValues(now);
+    this.nodes.masterGain.gain.setValueAtTime(this.nodes.masterGain.gain.value, now);
+    this.nodes.masterGain.gain.linearRampToValueAtTime(0, now + 0.01);
+  }
+
+  /**
    * Sets the active series voice count to normalize concurrent energy (1 / sqrt(N)).
    * @param activeVoices Number of simultaneous voices
    */

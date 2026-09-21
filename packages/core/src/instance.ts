@@ -1,0 +1,895 @@
+/**
+ * @module instance
+ * Public AuraGraph instance and orchestrator (AG-API-009 §2, §3, §4).
+ *
+ * Coordinates:
+ * - Extraction & Validation (Domain)
+ * - Analysis & Planning (Domain)
+ * - Accessibility Tree & Roving Tabindex (Shell)
+ * - Web Audio Synthesis & Lookahead Scheduler (Shell)
+ * - Keyboard Controller & Conflict Policy (Shell)
+ */
+
+import type {
+  ChartModel,
+  ChartModelInput,
+  DataPoint,
+  Landmark,
+  Analysis,
+  Provenance,
+  Tier,
+  Preferences,
+  InstanceStatus,
+  AudioEvent,
+} from './domain/model/types.js';
+import { DEFAULT_PREFERENCES } from './domain/model/types.js';
+import { parseChartModel } from './domain/model/validate.js';
+import { analyzeModel } from './domain/analysis/index.js';
+import { buildPlan } from './domain/planner/plan.js';
+import { formatPreamble } from './domain/formatter/announce.js';
+import {
+  createCursor,
+  moveNext,
+  movePrev,
+  jumpForward,
+  jumpBackward,
+  moveToStart,
+  moveToEnd,
+  moveNextSeries,
+  movePrevSeries,
+  soloSeries as applySoloSeries,
+  createTierMachine,
+  transitionTier,
+  type CursorState,
+  type TierMachineState,
+} from './domain/fsm/index.js';
+import {
+  mountA11yTree,
+  toggleAccessibleTable,
+  type A11yTreeHandle,
+} from './shell/a11y/index.js';
+import { bindKeyboardController } from './shell/input/index.js';
+import {
+  AudioBus,
+  getAudioContext,
+  setupVisibilityListener,
+  realizeEvent,
+} from './shell/audio/index.js';
+import { LookaheadScheduler } from './shell/scheduler/index.js';
+import { AuraGraphError, ErrorCode } from './errors.js';
+import { globalAdapterRegistry, type DataSourceAdapter } from './adapter.js';
+
+export interface AttachOptions {
+  data?: ChartModelInput | undefined;
+  adapter?: string | undefined;
+  audio?: {
+    volume?: number | undefined;
+    speed?: number | undefined;
+    scale?: 'pentatonic' | 'diatonic' | 'chromatic' | undefined;
+    referenceDrone?: boolean | undefined;
+    monoSafe?: boolean | undefined;
+    calmMode?: boolean | undefined;
+  } | undefined;
+  speech?: {
+    mode?: 'auto' | 'screen-reader' | 'standalone' | undefined;
+    verbosity?: 'terse' | 'normal' | 'verbose' | undefined;
+    locale?: string | undefined;
+    announceAnchors?: boolean | undefined;
+  } | undefined;
+  ui?: {
+    controls?: boolean | undefined;
+    container?: HTMLElement | undefined;
+    theme?: 'auto' | 'light' | 'dark' | undefined;
+  } | undefined;
+  remote?: unknown | undefined;
+  onReady?: ((e: ReadyEvent) => void) | undefined;
+  onError?: ((e: AuraGraphError) => void) | undefined;
+  onTierChange?: ((e: TierChangeEvent) => void) | undefined;
+  onPointFocus?: ((e: PointFocusEvent) => void) | undefined;
+  onPlaybackEnd?: ((e: PlaybackEndEvent) => void) | undefined;
+}
+
+export interface ReadyEvent {
+  instance: AuraGraphInstance;
+  provenance: Provenance;
+  pointCount: number;
+  seriesCount: number;
+}
+
+export interface TierChangeEvent {
+  from: Tier;
+  to: Tier;
+}
+
+export interface PointFocusEvent {
+  seriesIndex: number;
+  pointIndex: number;
+  point: DataPoint;
+  landmark?: Landmark | undefined;
+}
+
+export interface PlaybackEndEvent {
+  tier: Tier;
+  completed: boolean;
+}
+
+export interface Events {
+  ready: (e: ReadyEvent) => void;
+  error: (e: AuraGraphError) => void;
+  tierchange: (e: TierChangeEvent) => void;
+  pointfocus: (e: PointFocusEvent) => void;
+  playbackend: (e: PlaybackEndEvent) => void;
+}
+
+let nextInstanceId = 1;
+
+export class AuraGraphInstance {
+  readonly id: string;
+  private _model: ChartModel;
+  private _provenance: Provenance;
+  private _status: InstanceStatus = 'initializing';
+  private targetEl: HTMLElement;
+  private options: AttachOptions;
+  private prefs: Preferences;
+
+  private analysis: Analysis;
+  private a11yTree: A11yTreeHandle;
+  private cursor: CursorState;
+  private tierState: TierMachineState;
+
+  private audioCtx: AudioContext | null = null;
+  private bus: AudioBus | null = null;
+  private scheduler: LookaheadScheduler | null = null;
+  private unbindKeyboard: (() => void) | null = null;
+  private unbindVisibility: (() => void) | null = null;
+
+  private eventListeners = new Map<keyof Events, Set<(payload: unknown) => void>>();
+
+  constructor(targetEl: HTMLElement, options?: AttachOptions) {
+    this.id = `ag-${nextInstanceId++}`;
+    this.targetEl = targetEl;
+    this.options = options ?? {};
+
+    // 1. Resolve Preferences
+    this.prefs = {
+      audio: {
+        volume: this.options.audio?.volume ?? DEFAULT_PREFERENCES.audio.volume,
+        speed: this.options.audio?.speed ?? DEFAULT_PREFERENCES.audio.speed,
+        scale: this.options.audio?.scale ?? DEFAULT_PREFERENCES.audio.scale,
+        referenceDrone:
+          this.options.audio?.referenceDrone ??
+          DEFAULT_PREFERENCES.audio.referenceDrone,
+        monoSafe:
+          this.options.audio?.monoSafe ?? DEFAULT_PREFERENCES.audio.monoSafe,
+        calmMode:
+          this.options.audio?.calmMode ?? DEFAULT_PREFERENCES.audio.calmMode,
+      },
+      speech: {
+        mode: this.options.speech?.mode ?? DEFAULT_PREFERENCES.speech.mode,
+        verbosity:
+          this.options.speech?.verbosity ??
+          DEFAULT_PREFERENCES.speech.verbosity,
+        announceAnchors:
+          this.options.speech?.announceAnchors ??
+          DEFAULT_PREFERENCES.speech.announceAnchors,
+      },
+    };
+
+    // 2. Extract or accept data
+    const { model, provenance } = this.resolveModelAndProvenance();
+    this._model = model;
+    this._provenance = provenance;
+
+    // 3. Compute analysis
+    this.analysis = analyzeModel(this._model);
+
+    // 4. Mount A11y DOM tree
+    const mountTarget =
+      this.targetEl.tagName?.toUpperCase() === 'CANVAS'
+        ? (this.targetEl.parentElement || this.targetEl)
+        : this.targetEl;
+    this.a11yTree = mountA11yTree(mountTarget, this._model, this.analysis, {
+      id: this.id,
+      verbosity: this.prefs.speech.verbosity,
+      locale: this.options.speech?.locale ?? this._model.locale,
+    });
+
+    // 5. Initialize FSM & Cursor
+    const pointCount = this._model.series[0]?.points.length ?? 0;
+    this.cursor = createCursor(this._model.series.length, pointCount);
+    this.tierState = createTierMachine();
+
+    // 6. Bind Keyboard actions
+    this.bindKeyboard();
+
+    this._status = 'ready';
+
+    // 7. Fire onReady
+    const readyEv: ReadyEvent = {
+      instance: this,
+      provenance: this._provenance,
+      pointCount: this._model.series.reduce((sum, s) => sum + s.points.length, 0),
+      seriesCount: this._model.series.length,
+    };
+    this.options.onReady?.(readyEv);
+    this.emit('ready', readyEv);
+  }
+
+  get model(): Readonly<ChartModel> {
+    return this._model;
+  }
+
+  get provenance(): Readonly<Provenance> {
+    return this._provenance;
+  }
+
+  get status(): InstanceStatus {
+    return this._status;
+  }
+
+  // ── Playback API ──
+
+  /**
+   * Tier 1 Continuous Overview playback.
+   */
+  async playOverview(): Promise<void> {
+    try {
+      this.ensureAudioEngine();
+      if (!this.scheduler || !this.bus) return;
+
+      this.stop(); // silences any prior playback immediately
+      this.tierState = transitionTier(this.tierState, { type: 'TRIGGER_OVERVIEW' });
+      this._status = 'playing';
+      this.emitTierChange();
+
+      const plan = buildPlan(this._model, 1, this.prefs);
+      this.a11yTree.regions.announcePolite('Playing overview');
+
+      this.scheduler.start(plan, {
+        onComplete: () => {
+          this.tierState = transitionTier(this.tierState, {
+            type: 'PLAYBACK_ENDED',
+          });
+          this._status = 'ready';
+          this.emitTierChange();
+          const endEv: PlaybackEndEvent = { tier: 1, completed: true };
+          this.options.onPlaybackEnd?.(endEv);
+          this.emit('playbackend', endEv);
+        },
+      });
+    } catch (err) {
+      this.handleError(err);
+    }
+  }
+
+  /**
+   * Tier 2 Landmark Digest playback.
+   */
+  async playDigest(): Promise<void> {
+    try {
+      this.ensureAudioEngine();
+      if (!this.scheduler || !this.bus) return;
+
+      this.stop();
+      this.tierState = transitionTier(this.tierState, { type: 'TRIGGER_LANDMARKS' });
+      this._status = 'playing';
+      this.emitTierChange();
+
+      const plan = buildPlan(this._model, 2, this.prefs);
+      this.a11yTree.regions.announcePolite('Playing landmark digest');
+
+      this.scheduler.start(plan, {
+        onComplete: () => {
+          this.tierState = transitionTier(this.tierState, {
+            type: 'PLAYBACK_ENDED',
+          });
+          this._status = 'ready';
+          this.emitTierChange();
+          const endEv: PlaybackEndEvent = { tier: 2, completed: true };
+          this.options.onPlaybackEnd?.(endEv);
+          this.emit('playbackend', endEv);
+        },
+      });
+    } catch (err) {
+      this.handleError(err);
+    }
+  }
+
+  /**
+   * Pause current playback.
+   */
+  pause(): void {
+    if (this.scheduler?.getStatus() === 'playing') {
+      this.scheduler.pause();
+      this._status = 'paused';
+    }
+  }
+
+  /**
+   * Stop all audio within <= 100ms per WCAG 1.4.2 / 2.1.2.
+   * Silences voices, resets to Tier 0, announces via assertive live region.
+   */
+  stop(): void {
+    if (this.scheduler) {
+      this.scheduler.stop();
+    }
+    if (this.bus) {
+      this.bus.stopAll();
+    }
+
+    const wasPlaying = this._status === 'playing';
+    this.tierState = transitionTier(this.tierState, { type: 'ESCAPE' });
+    this._status = 'ready';
+
+    if (wasPlaying) {
+      this.a11yTree.regions.announceAssertive('Playback stopped.');
+      const endEv: PlaybackEndEvent = {
+        tier: this.tierState.currentTier,
+        completed: false,
+      };
+      this.options.onPlaybackEnd?.(endEv);
+      this.emit('playbackend', endEv);
+    }
+  }
+
+  /**
+   * Tier 0 Context Preamble repeat.
+   */
+  speakContext(): void {
+    const text = formatPreamble(this._model, {
+      provenance: this._provenance,
+      verbosity: this.prefs.speech.verbosity,
+    });
+    this.a11yTree.regions.announcePolite(text);
+  }
+
+  // ── Navigation API (Tier 3) ──
+
+  focusPoint(seriesIndex: number, pointIndex: number): void {
+    const s = this._model.series[seriesIndex];
+    if (!s) return;
+    const pt = s.points[pointIndex];
+    if (!pt) return;
+
+    this.cursor = { ...this.cursor, seriesIndex, pointIndex };
+
+    // 1. Move roving tabindex and focus (triggers native SR speech)
+    this.a11yTree.roving.focusPoint(seriesIndex, pointIndex);
+
+    // 2. Realize audio note for focused point
+    this.sonifyCurrentPoint(seriesIndex, pointIndex);
+
+    // 3. Emit pointfocus event
+    const landmark = this.findLandmark(seriesIndex, pointIndex);
+    const focusEv: PointFocusEvent = {
+      seriesIndex,
+      pointIndex,
+      point: pt,
+      ...(landmark ? { landmark } : {}),
+    };
+    this.options.onPointFocus?.(focusEv);
+    this.emit('pointfocus', focusEv);
+  }
+
+  next(): void {
+    if (this.cursor.pointIndex >= this.cursor.totalPoints - 1) {
+      this.a11yTree.regions.announceAssertive('End of data.');
+      return;
+    }
+    const res = moveNext(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  previous(): void {
+    if (this.cursor.pointIndex <= 0) {
+      this.a11yTree.regions.announceAssertive('Start of data.');
+      return;
+    }
+    const res = movePrev(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  jumpForward(): void {
+    const res = jumpForward(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  jumpBackward(): void {
+    const res = jumpBackward(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  first(): void {
+    const res = moveToStart(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  last(): void {
+    const res = moveToEnd(this.cursor);
+    this.cursor = res.cursor;
+    this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+  }
+
+  nextSeries(): void {
+    const prevSeries = this.cursor.seriesIndex;
+    const res = moveNextSeries(this.cursor);
+    this.cursor = res.cursor;
+    if (this.cursor.seriesIndex !== prevSeries) {
+      const s = this._model.series[this.cursor.seriesIndex];
+      if (s) {
+        this.a11yTree.regions.announcePolite(`Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`);
+      }
+      this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+    }
+  }
+
+  prevSeries(): void {
+    const prevSeries = this.cursor.seriesIndex;
+    const res = movePrevSeries(this.cursor);
+    this.cursor = res.cursor;
+    if (this.cursor.seriesIndex !== prevSeries) {
+      const s = this._model.series[this.cursor.seriesIndex];
+      if (s) {
+        this.a11yTree.regions.announcePolite(`Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`);
+      }
+      this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
+    }
+  }
+
+  nextLandmark(): void {
+    const currIdx = this.cursor.pointIndex;
+    const s = this._model.series[this.cursor.seriesIndex];
+    const lm = this.analysis.landmarks.find(
+      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex > currIdx
+    );
+    if (lm) {
+      this.focusPoint(this.cursor.seriesIndex, lm.pointIndex);
+    } else {
+      this.a11yTree.regions.announceAssertive('No further landmarks.');
+    }
+  }
+
+  prevLandmark(): void {
+    const currIdx = this.cursor.pointIndex;
+    const s = this._model.series[this.cursor.seriesIndex];
+    const lms = this.analysis.landmarks.filter(
+      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex < currIdx
+    );
+    const lm = lms[lms.length - 1];
+    if (lm) {
+      this.focusPoint(this.cursor.seriesIndex, lm.pointIndex);
+    } else {
+      this.a11yTree.regions.announceAssertive('No previous landmarks.');
+    }
+  }
+
+  soloSeries(index: number | null): void {
+    if (index !== null) {
+      const res = applySoloSeries(this.cursor, index);
+      this.cursor = res.cursor;
+      const s = this._model.series[index];
+      this.a11yTree.regions.announcePolite(`Soloed Series ${index + 1}${s ? `, ${s.name}` : ''}`);
+    } else {
+      this.a11yTree.regions.announcePolite('Showing all series');
+    }
+  }
+
+  // ── Data Access ──
+
+  getAnalysis(): Analysis {
+    return this.analysis;
+  }
+
+  getTextSummary(): string {
+    return formatPreamble(this._model, {
+      provenance: this._provenance,
+      verbosity: this.prefs.speech.verbosity,
+    });
+  }
+
+  getTable(): HTMLTableElement {
+    return this.a11yTree.tableElement;
+  }
+
+  exportCSV(): Blob {
+    const lines: string[] = [];
+    const xHeader = this._model.xAxis.label || 'X';
+    const seriesHeaders = this._model.series.map((s) => `"${s.name.replace(/"/g, '""')}"`);
+    lines.push([`"${xHeader.replace(/"/g, '""')}"`, ...seriesHeaders].join(','));
+
+    const maxPoints = Math.max(...this._model.series.map((s) => s.points.length), 0);
+    for (let p = 0; p < maxPoints; p++) {
+      const firstSeriesPoint = this._model.series[0]?.points[p];
+      const xVal = firstSeriesPoint ? `"${String(firstSeriesPoint.x).replace(/"/g, '""')}"` : `"${p}"`;
+      const rowVals: string[] = [xVal];
+
+      for (let s = 0; s < this._model.series.length; s++) {
+        const pt = this._model.series[s]?.points[p];
+        rowVals.push(pt && pt.y !== null ? String(pt.y) : '');
+      }
+      lines.push(rowVals.join(','));
+    }
+
+    return new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  }
+
+  // ── Lifecycle & Updates ──
+
+  async refresh(): Promise<void> {
+    const { model, provenance } = this.resolveModelAndProvenance();
+    this.updateModel(model, provenance);
+  }
+
+  update(data: ChartModelInput): void {
+    const parsed = parseChartModel(data);
+    const provenance: Provenance = {
+      tier: 'A',
+      adapter: 'direct-input',
+      confidence: 1.0,
+      isEstimated: false,
+      extractedAt: Date.now(),
+      warnings: [...parsed.warnings],
+    };
+    this.updateModel(parsed.model, provenance);
+  }
+
+  setOptions(newOpts: Partial<AttachOptions>): void {
+    this.options = { ...this.options, ...newOpts };
+    if (newOpts.audio?.volume != null && this.bus) {
+      this.bus.setMasterVolume(newOpts.audio.volume);
+    }
+  }
+
+  detach(): void {
+    this.stop();
+    this.unbindKeyboard?.();
+    this.unbindVisibility?.();
+    this.a11yTree.unmount();
+    this.eventListeners.clear();
+  }
+
+  on<K extends keyof Events>(event: K, handler: Events[K]): () => void {
+    let set = this.eventListeners.get(event);
+    if (!set) {
+      set = new Set();
+      this.eventListeners.set(event, set);
+    }
+    const fn = handler as unknown as (payload: unknown) => void;
+    set.add(fn);
+    return () => {
+      set?.delete(fn);
+    };
+  }
+
+  // ── Private Helpers ──
+
+  private resolveModelAndProvenance(): {
+    model: ChartModel;
+    provenance: Provenance;
+  } {
+    if (this.options.data) {
+      const parsed = parseChartModel(this.options.data);
+      return {
+        model: parsed.model,
+        provenance: {
+          tier: 'A',
+          adapter: 'direct-input',
+          confidence: 1.0,
+          isEstimated: false,
+          extractedAt: Date.now(),
+          warnings: [...parsed.warnings],
+        },
+      };
+    }
+
+    // Try detecting via registered adapters
+    let adapter: DataSourceAdapter | null = null;
+    if (this.options.adapter) {
+      adapter = globalAdapterRegistry.get(this.options.adapter) ?? null;
+    } else {
+      adapter = globalAdapterRegistry.detect(this.targetEl);
+    }
+
+    if (!adapter) {
+      throw new AuraGraphError(
+        ErrorCode.NO_ADAPTER,
+        'No registered adapter could read this chart. Pass options.data explicitly.'
+      );
+    }
+
+    const raw = adapter.extract(this.targetEl);
+    if (!raw || typeof raw !== 'object' || 'then' in raw) {
+      // Async extract or null
+      throw new AuraGraphError(
+        ErrorCode.NO_ADAPTER,
+        'Chart data could not be extracted synchronously from target element.'
+      );
+    }
+
+    const parsed = parseChartModel(raw as ChartModelInput);
+
+    return {
+      model: parsed.model,
+      provenance: {
+        tier: adapter.tier,
+        adapter: adapter.name,
+        confidence: adapter.confidence,
+        isEstimated: adapter.confidence < 0.9,
+        extractedAt: Date.now(),
+        warnings: [...parsed.warnings],
+      },
+    };
+  }
+
+  private updateModel(model: ChartModel, provenance: Provenance): void {
+    this._model = model;
+    this._provenance = provenance;
+    this.analysis = analyzeModel(model);
+    const pointCount = model.series[0]?.points.length ?? 0;
+    this.cursor = createCursor(model.series.length, pointCount);
+
+    // Remount a11y DOM
+    this.a11yTree.unmount();
+    const mountTarget =
+      this.targetEl.tagName?.toUpperCase() === 'CANVAS'
+        ? (this.targetEl.parentElement || this.targetEl)
+        : this.targetEl;
+    this.a11yTree = mountA11yTree(mountTarget, this._model, this.analysis, {
+      id: this.id,
+      verbosity: this.prefs.speech.verbosity,
+      locale: this.options.speech?.locale ?? this._model.locale,
+    });
+
+    this.bindKeyboard();
+  }
+
+  private ensureAudioEngine(): void {
+    if (!this.audioCtx) {
+      const AudioCtx =
+        typeof window !== 'undefined'
+          ? window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext })
+              .webkitAudioContext
+          : undefined;
+      if (AudioCtx) {
+        try {
+          this.audioCtx = new AudioCtx();
+        } catch {
+          // Autoplay policy or headless mock
+        }
+      }
+    }
+
+    if (this.audioCtx && !this.bus) {
+      this.bus = new AudioBus(this.audioCtx);
+      this.bus.setMasterVolume(this.prefs.audio.volume);
+      this.scheduler = new LookaheadScheduler(this.audioCtx, this.bus);
+      this.unbindVisibility = setupVisibilityListener(() => this.stop());
+    }
+  }
+
+  private sonifyCurrentPoint(seriesIndex: number, pointIndex: number): void {
+    try {
+      this.ensureAudioEngine();
+      if (!this.audioCtx || !this.bus) return;
+
+      const plan = buildPlan(this._model, 3, this.prefs);
+      const pointEvent = plan.events.find(
+        (e) => e.sourcePointIndex === pointIndex
+      );
+
+      if (pointEvent) {
+        realizeEvent(this.audioCtx, this.bus, pointEvent, this.audioCtx.currentTime);
+      }
+    } catch {
+      // Graceful degradation: never crash on audio gesture failure
+    }
+  }
+
+  private findLandmark(seriesIndex: number, pointIndex: number): Landmark | undefined {
+    const s = this._model.series[seriesIndex];
+    if (!s) return undefined;
+    return this.analysis.landmarks.find(
+      (lm) => lm.seriesId === s.id && lm.pointIndex === pointIndex
+    );
+  }
+
+  private emitTierChange(): void {
+    const ev: TierChangeEvent = {
+      from: 0,
+      to: this.tierState.currentTier,
+    };
+    this.options.onTierChange?.(ev);
+    this.emit('tierchange', ev);
+  }
+
+  private emit<K extends keyof Events>(event: K, payload: Parameters<Events[K]>[0]): void {
+    const set = this.eventListeners.get(event);
+    if (set) {
+      for (const handler of set) {
+        try {
+          handler(payload);
+        } catch {
+          // Ignore handler exceptions
+        }
+      }
+    }
+  }
+
+  private handleError(err: unknown): void {
+    const auraErr =
+      err instanceof AuraGraphError
+        ? err
+        : new AuraGraphError(
+            ErrorCode.INVALID_TARGET,
+            err instanceof Error ? err.message : String(err)
+          );
+    this._status = 'error';
+    this.options.onError?.(auraErr);
+    this.emit('error', auraErr);
+  }
+
+  private bindKeyboard(): void {
+    this.unbindKeyboard?.();
+    this.unbindKeyboard = bindKeyboardController(this.a11yTree.rootElement, {
+      onPlayOverviewToggle: () => {
+        if (this._status === 'playing') {
+          this.pause();
+        } else {
+          void this.playOverview();
+        }
+      },
+      onStop: () => {
+        this.stop();
+      },
+      onNextPoint: () => this.next(),
+      onPrevPoint: () => this.previous(),
+      onJumpForward: () => this.jumpForward(),
+      onJumpBackward: () => this.jumpBackward(),
+      onFirstPoint: () => this.first(),
+      onLastPoint: () => this.last(),
+      onNextSeries: () => this.nextSeries(),
+      onPrevSeries: () => this.prevSeries(),
+      onNextLandmark: () => this.nextLandmark(),
+      onPrevLandmark: () => this.prevLandmark(),
+      onSoloSeries: (s) => this.soloSeries(s),
+      onAllSeries: () => this.soloSeries(null),
+      onPlayDigest: () => void this.playDigest(),
+      onSpeakContext: () => this.speakContext(),
+      onToggleTable: () => {
+        toggleAccessibleTable(
+          this.a11yTree.tableElement,
+          this.a11yTree.chartElement
+        );
+      },
+      onDescribe: () => {
+        const text = this.getTextSummary();
+        this.a11yTree.regions.announcePolite(text);
+      },
+      onSpeedUp: () => {
+        const nextSpeed = Math.min(3.0, this.prefs.audio.speed + 0.25);
+        this.prefs = {
+          ...this.prefs,
+          audio: { ...this.prefs.audio, speed: nextSpeed },
+        };
+        this.a11yTree.regions.announcePolite(
+          `Speed ${nextSpeed.toFixed(2)}x`
+        );
+      },
+      onSpeedDown: () => {
+        const nextSpeed = Math.max(0.5, this.prefs.audio.speed - 0.25);
+        this.prefs = {
+          ...this.prefs,
+          audio: { ...this.prefs.audio, speed: nextSpeed },
+        };
+        this.a11yTree.regions.announcePolite(
+          `Speed ${nextSpeed.toFixed(2)}x`
+        );
+      },
+      onHelp: () => {
+        this.a11yTree.regions.announcePolite(
+          'Keyboard shortcuts: Space for overview, arrows to explore, L for landmarks, T for table, Escape to exit.'
+        );
+      },
+    });
+  }
+}
+
+/**
+ * Static AuraGraph entry point.
+ */
+export class AuraGraph {
+  static readonly version = '0.0.1';
+  static readonly grammarVersion = 'ASL-1';
+  private static defaultOptions: Partial<AttachOptions> = {};
+  private static activeInstances: AuraGraphInstance[] = [];
+
+  /**
+   * Register a DataSourceAdapter.
+   */
+  static register(adapter: DataSourceAdapter): void {
+    globalAdapterRegistry.register(adapter);
+  }
+
+  /**
+   * Configure page-wide defaults.
+   */
+  static configure(defaults: Partial<AttachOptions>): void {
+    AuraGraph.defaultOptions = { ...AuraGraph.defaultOptions, ...defaults };
+  }
+
+  /**
+   * Attach AuraGraph engine to one chart element or CSS selector.
+   */
+  static attach(
+    target: HTMLElement | string,
+    options?: AttachOptions
+  ): AuraGraphInstance {
+    let el: HTMLElement | null = null;
+    if (typeof target === 'string') {
+      if (typeof document !== 'undefined') {
+        el = document.querySelector<HTMLElement>(target);
+      }
+    } else if (target instanceof HTMLElement) {
+      el = target;
+    }
+
+    if (!el) {
+      throw new AuraGraphError(
+        ErrorCode.INVALID_TARGET,
+        `Invalid attach target: element "${String(target)}" not found.`
+      );
+    }
+
+    const mergedOptions: AttachOptions = {
+      ...AuraGraph.defaultOptions,
+      ...options,
+    };
+
+    const instance = new AuraGraphInstance(el, mergedOptions);
+    AuraGraph.activeInstances.push(instance);
+    return instance;
+  }
+
+  /**
+   * Attach to all matching elements. Elements that fail extraction are skipped.
+   */
+  static attachAll(
+    selector: string,
+    options?: AttachOptions
+  ): AuraGraphInstance[] {
+    if (typeof document === 'undefined') return [];
+    const elements = document.querySelectorAll<HTMLElement>(selector);
+    const instances: AuraGraphInstance[] = [];
+
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+      if (!el) continue;
+      try {
+        const inst = AuraGraph.attach(el, options);
+        instances.push(inst);
+      } catch (err) {
+        if (options?.onError && err instanceof AuraGraphError) {
+          options.onError(err);
+        }
+      }
+    }
+
+    return instances;
+  }
+
+  /**
+   * Detach all active instances.
+   */
+  static detachAll(): void {
+    for (const inst of AuraGraph.activeInstances) {
+      inst.detach();
+    }
+    AuraGraph.activeInstances = [];
+  }
+}

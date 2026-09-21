@@ -20,5 +20,13 @@
  * Escape ALWAYS exits (WCAG 2.1.2 No Keyboard Trap).
  */
 
-// Placeholder — implemented in AG-15..AG-18
-export {};
+export { mountA11yTree } from './dom.js';
+export type { A11yTreeOptions, A11yTreeHandle } from './dom.js';
+
+export { RovingTabindexManager } from './roving.js';
+export type { PointLocation } from './roving.js';
+
+export { LiveRegionController } from './regions.js';
+export type { LiveRegionOptions } from './regions.js';
+
+export { buildAccessibleTable, toggleAccessibleTable } from './table.js';

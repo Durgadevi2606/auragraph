@@ -180,6 +180,40 @@ export type {
   SchedulerCallbacks,
 } from './shell/scheduler/index.js';
 
+// ── Re-export a11y DOM (shell) ──
+export {
+  mountA11yTree,
+  RovingTabindexManager,
+  LiveRegionController,
+  buildAccessibleTable,
+  toggleAccessibleTable,
+} from './shell/a11y/index.js';
+export type {
+  A11yTreeOptions,
+  A11yTreeHandle,
+  PointLocation,
+  LiveRegionOptions,
+} from './shell/a11y/index.js';
+
+// ── Re-export input (shell) ──
+export { bindKeyboardController } from './shell/input/index.js';
+export type { KeyboardActions } from './shell/input/index.js';
+
+// ── Re-export adapter framework ──
+export { AdapterRegistry, globalAdapterRegistry } from './adapter.js';
+export type { DataSourceAdapter } from './adapter.js';
+
+// ── Re-export instance and public AuraGraph orchestrator ──
+export { AuraGraph, AuraGraphInstance } from './instance.js';
+export type {
+  AttachOptions,
+  ReadyEvent,
+  TierChangeEvent,
+  PointFocusEvent,
+  PlaybackEndEvent,
+  Events,
+} from './instance.js';
+
 // ── Re-export errors ──
 export { AuraGraphError, ErrorCode } from './errors.js';
 export type { ErrorCodeValue } from './errors.js';
@@ -196,3 +230,4 @@ export const VERSION = '0.0.1';
  * Muscle memory is an API. (AG-TSS-008 §9)
  */
 export const GRAMMAR_VERSION = 'ASL-1';
+
