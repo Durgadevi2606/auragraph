@@ -691,42 +691,22 @@ export class AuraGraphInstance {
       };
     }
 
-    // Try detecting via registered adapters
-    let adapter: DataSourceAdapter | null = null;
-    if (this.options.adapter) {
-      adapter = globalAdapterRegistry.get(this.options.adapter) ?? null;
-    } else {
-      adapter = globalAdapterRegistry.detect(this.targetEl);
-    }
+    // Walk the extraction ladder: try each adapter in tier order (A→E)
+    const result = globalAdapterRegistry.extractWithLadderSync(
+      this.targetEl,
+      this.options.adapter,
+    );
 
-    if (!adapter) {
+    if (!result) {
       throw new AuraGraphError(
         ErrorCode.NO_ADAPTER,
         'No registered adapter could read this chart. Pass options.data explicitly.',
       );
     }
 
-    const raw = adapter.extract(this.targetEl);
-    if (!raw || typeof raw !== 'object' || 'then' in raw) {
-      // Async extract or null
-      throw new AuraGraphError(
-        ErrorCode.NO_ADAPTER,
-        'Chart data could not be extracted synchronously from target element.',
-      );
-    }
-
-    const parsed = parseChartModel(raw as ChartModelInput);
-
     return {
-      model: parsed.model,
-      provenance: {
-        tier: adapter.tier,
-        adapter: adapter.name,
-        confidence: adapter.confidence,
-        isEstimated: adapter.confidence < 0.9,
-        extractedAt: Date.now(),
-        warnings: [...parsed.warnings],
-      },
+      model: result.model.model,
+      provenance: result.provenance,
     };
   }
 

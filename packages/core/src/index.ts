@@ -215,7 +215,7 @@ export type { KeyboardActions } from './shell/input/index.js';
 
 // ── Re-export adapter framework ──
 export { AdapterRegistry, globalAdapterRegistry } from './adapter.js';
-export type { DataSourceAdapter } from './adapter.js';
+export type { DataSourceAdapter, LadderExtractionResult } from './adapter.js';
 
 // ── Re-export instance and public AuraGraph orchestrator ──
 export { AuraGraph, AuraGraphInstance } from './instance.js';
