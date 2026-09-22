@@ -4,7 +4,7 @@
  * Provides controls for audio volume, speed, scale, drone, speech mode, and verbosity.
  */
 
-import type { AuraGraphInstance, ScaleType, SpeechMode, Verbosity } from '@auragraph/core';
+import type { AuraGraphInstance, ScaleType, SpeechMode, Verbosity, MultiSeriesMode } from '@auragraph/core';
 
 export function showSettingsDialog(
   container: HTMLElement | ShadowRoot,
@@ -57,6 +57,15 @@ export function showSettingsDialog(
           </div>
         </div>
 
+        <!-- Volume Calibration Tone (AG-61) -->
+        <div class="ag-form-row">
+          <label class="ag-form-label">Volume Calibration</label>
+          <div class="ag-form-desc">Plays a 440 Hz reference tone at current volume for hearing safety check.</div>
+          <button type="button" id="ag-btn-calibrate" class="ag-btn" style="align-self: flex-start; margin-top: 4px;">
+            🔊 Play Calibration Tone
+          </button>
+        </div>
+
         <!-- Speed -->
         <div class="ag-form-row">
           <label for="ag-opt-speed" class="ag-form-label">Playback Speed</label>
@@ -90,6 +99,23 @@ export function showSettingsDialog(
             </option>
             <option value="chromatic" ${currentPrefs.audio.scale === 'chromatic' ? 'selected' : ''}>
               Chromatic (All 12 semitones · High precision)
+            </option>
+          </select>
+        </div>
+
+        <!-- Multi-series Mode (AG-54) -->
+        <div class="ag-form-row">
+          <label for="ag-opt-multiseries" class="ag-form-label">Multi-Series Playback Mode</label>
+          <div class="ag-form-desc">Defines how multiple data series are sonified during Tier 1 overview.</div>
+          <select id="ag-opt-multiseries" class="ag-select">
+            <option value="solo" ${currentPrefs.audio.multiSeriesMode === 'solo' ? 'selected' : ''}>
+              Solo (Play active series only)
+            </option>
+            <option value="interleaved" ${currentPrefs.audio.multiSeriesMode === 'interleaved' ? 'selected' : ''}>
+              Interleaved (Alternate data points across series)
+            </option>
+            <option value="concurrent" ${currentPrefs.audio.multiSeriesMode === 'concurrent' ? 'selected' : ''}>
+              Concurrent (Simultaneous polyphonic playback, max 3 series)
             </option>
           </select>
         </div>
@@ -176,7 +202,9 @@ export function showSettingsDialog(
   const volumeVal = backdrop.querySelector<HTMLElement>('#ag-volume-val');
   const speedSlider = backdrop.querySelector<HTMLInputElement>('#ag-opt-speed');
   const speedVal = backdrop.querySelector<HTMLElement>('#ag-speed-val');
+  const calibrateBtn = backdrop.querySelector<HTMLButtonElement>('#ag-btn-calibrate');
   const scaleSelect = backdrop.querySelector<HTMLSelectElement>('#ag-opt-scale');
+  const multiSeriesSelect = backdrop.querySelector<HTMLSelectElement>('#ag-opt-multiseries');
   const speechModeSelect = backdrop.querySelector<HTMLSelectElement>('#ag-opt-speech-mode');
   const verbositySelect = backdrop.querySelector<HTMLSelectElement>('#ag-opt-verbosity');
   const droneCheck = backdrop.querySelector<HTMLInputElement>('#ag-opt-drone');
@@ -196,10 +224,15 @@ export function showSettingsDialog(
     }
   });
 
+  calibrateBtn?.addEventListener('click', () => {
+    void instance.playCalibrationTone();
+  });
+
   function applySettings(): void {
     const volume = volumeSlider ? Number(volumeSlider.value) : currentPrefs.audio.volume;
     const speed = speedSlider ? Number(speedSlider.value) : currentPrefs.audio.speed;
     const scale = (scaleSelect?.value ?? currentPrefs.audio.scale) as ScaleType;
+    const multiSeriesMode = (multiSeriesSelect?.value ?? currentPrefs.audio.multiSeriesMode ?? 'solo') as MultiSeriesMode;
     const mode = (speechModeSelect?.value ?? currentPrefs.speech.mode) as SpeechMode;
     const verbosity = (verbositySelect?.value ?? currentPrefs.speech.verbosity) as Verbosity;
     const drone = droneCheck?.checked ?? currentPrefs.audio.referenceDrone;
@@ -214,6 +247,7 @@ export function showSettingsDialog(
         referenceDrone: drone,
         monoSafe,
         calmMode,
+        multiSeriesMode,
       },
       speech: {
         mode,

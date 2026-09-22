@@ -217,6 +217,8 @@ export type InstanceStatus = 'initializing' | 'ready' | 'playing' | 'paused' | '
 
 // ── Preferences (AG-DFD-006 §7) ──
 
+export type MultiSeriesMode = 'solo' | 'interleaved' | 'concurrent';
+
 export interface AudioPreferences {
   readonly volume: number; // 0..1, default 0.7
   readonly speed: number; // 0.5..3, default 1.0
@@ -224,6 +226,7 @@ export interface AudioPreferences {
   readonly referenceDrone: boolean; // default false
   readonly monoSafe: boolean; // default false
   readonly calmMode: boolean; // default false
+  readonly multiSeriesMode?: MultiSeriesMode; // default 'solo'
 }
 
 export interface SpeechPreferences {
@@ -245,6 +248,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     referenceDrone: false,
     monoSafe: false,
     calmMode: false,
+    multiSeriesMode: 'solo',
   },
   speech: {
     mode: 'auto',

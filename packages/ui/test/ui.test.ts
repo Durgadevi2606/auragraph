@@ -202,4 +202,47 @@ describe('@auragraph/ui — Accessible Control Bar & Dialogs', () => {
 
     handle.unmount();
   });
+
+  it('triggers previous and next point navigation from visible toolbar buttons (AG-60, FR-NAV-10)', () => {
+    const prevSpy = vi.spyOn(inst, 'previous');
+    const nextSpy = vi.spyOn(inst, 'next');
+
+    const handle = mountControlBar(inst);
+    const prevBtn = handle.shadowRoot.querySelector<HTMLButtonElement>('.ag-btn-prev')!;
+    const nextBtn = handle.shadowRoot.querySelector<HTMLButtonElement>('.ag-btn-next')!;
+
+    expect(prevBtn).toBeTruthy();
+    expect(nextBtn).toBeTruthy();
+
+    prevBtn.click();
+    expect(prevSpy).toHaveBeenCalledTimes(1);
+
+    nextBtn.click();
+    expect(nextSpy).toHaveBeenCalledTimes(1);
+
+    handle.unmount();
+  });
+
+  it('triggers volume calibration tone and updates multi-series mode from settings dialog (AG-57, AG-61)', () => {
+    const calibSpy = vi.spyOn(inst, 'playCalibrationTone').mockResolvedValue(undefined as never);
+    const handle = mountControlBar(inst);
+    showSettingsDialog(handle.shadowRoot, inst);
+
+    const calibBtn = handle.shadowRoot.querySelector<HTMLButtonElement>('#ag-btn-calibrate')!;
+    const multiSeriesSelect = handle.shadowRoot.querySelector<HTMLSelectElement>('#ag-opt-multiseries')!;
+    const saveBtn = handle.shadowRoot.querySelector<HTMLButtonElement>('.ag-save-btn')!;
+
+    expect(calibBtn).toBeTruthy();
+    expect(multiSeriesSelect).toBeTruthy();
+
+    calibBtn.click();
+    expect(calibSpy).toHaveBeenCalledTimes(1);
+
+    multiSeriesSelect.value = 'concurrent';
+    saveBtn.click();
+
+    expect(inst.preferences.audio.multiSeriesMode).toBe('concurrent');
+
+    handle.unmount();
+  });
 });

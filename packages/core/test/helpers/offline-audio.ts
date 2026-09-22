@@ -723,7 +723,7 @@ export function dominantFrequencyAt(
     }
   }
 
-  if (bestLag <= 0 || maxPeak < 0.5) {
+  if (bestLag <= 0 || maxPeak < 0.65) {
     return 0;
   }
 

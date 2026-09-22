@@ -16,6 +16,7 @@ import type {
   SonificationPlan,
   SpeechEvent,
   Tier,
+  MultiSeriesMode,
 } from '../model/types';
 import { DEFAULT_PREFERENCES } from '../model/types';
 import { analyzeModel } from '../analysis/analyze';
@@ -37,6 +38,8 @@ export interface PlanOptions {
   readonly pointIndex?: number;
   /** Active series index for solo playback (defaults to 0) */
   readonly seriesIndex?: number;
+  /** Multi-series mode override ('solo' | 'interleaved' | 'concurrent') */
+  readonly multiSeriesMode?: MultiSeriesMode;
   /** Precomputed analysis (if omitted, computed on the fly) */
   readonly analysis?: Analysis;
   /** Whether right-to-left layout is active (AG-SDS-003 §9) */
@@ -96,7 +99,7 @@ export function buildPlan(
     case 0:
       return buildTier0Plan(planId, model, prefs);
     case 1:
-      return buildTier1Plan(planId, series, stats, landmarks, landmarkMap, prefs, isRtl);
+      return buildTier1Plan(planId, model, prefs, isRtl, options);
     case 2:
       return buildTier2Plan(planId, series, landmarks, prefs, isRtl);
     case 3:
@@ -136,108 +139,302 @@ function buildTier0Plan(planId: string, model: ChartModel, prefs: Preferences): 
 }
 
 /**
- * Tier 1 — Overview / Gist (AG-SDS-003 §4.2)
+ * Tier 1 — Overview / Gist (AG-SDS-003 §4.2, AG-54, AG-64)
+ * Supports solo, interleaved, and concurrent multi-series playback + calm mode.
  */
 function buildTier1Plan(
   planId: string,
-  series: Series,
-  stats: SeriesStats,
-  landmarks: readonly Landmark[],
-  landmarkMap: ReadonlyMap<number, Landmark>,
+  model: ChartModel,
   prefs: Preferences,
   isRtl: boolean,
+  options?: PlanOptions,
 ): SonificationPlan {
-  const n = series.points.length;
-  const timing = calculateOverviewTiming(n, prefs.audio.speed);
-  const slotMs = timing.slotMs;
+  const mode: MultiSeriesMode =
+    options?.multiSeriesMode ?? prefs.audio.multiSeriesMode ?? 'solo';
+  const isCalm = prefs.audio.calmMode === true;
+  const analysis = options?.analysis ?? analyzeModel(model);
 
-  // Maximum allowable slots in 12s duration ceiling: 12000 / slotMs
-  const maxSlots = Math.floor(12000 / slotMs);
+  const speech: SpeechEvent[] = [];
 
-  // Landmark indices that MUST survive decimation (AG-REV-001 §C-4)
-  const landmarkIndices = new Set(landmarks.map((l) => l.pointIndex));
-
-  // Decimate points if n > maxSlots
-  let pointsToPlay: readonly DataPoint[] = series.points;
-  if (n > maxSlots) {
-    pointsToPlay = lttb(series.points, maxSlots, landmarkIndices);
-  }
-
-  const events: AudioEvent[] = [];
-  const voiceReg = getVoiceRegister(series.voiceId, false);
-  const yRange = stats.max - stats.min;
-
-  let prevY: number | null = null;
-
-  for (let i = 0; i < pointsToPlay.length; i++) {
-    const pt = pointsToPlay[i]!;
-    const startMs = i * slotMs;
-    const pan = indexToPan(pt.index, n, {
-      isRtl,
-      monoSafe: prefs.audio.monoSafe,
-    });
-
-    if (pt.y === null) {
-      // Data gap: unpitched low noise hiss (-20 dB) per AG-SDS-003 §3.5
-      events.push({
-        startMs,
-        durationMs: slotMs,
-        frequency: null,
-        voiceId: series.voiceId,
-        gain: 0.1,
-        pan,
-        chirpSemitones: 0,
-        earconId: 'noise-hiss',
-        sourcePointIndex: pt.index,
+  // Determine series to play
+  let targetSeries: Series[] = [];
+  if (mode === 'solo' || model.series.length <= 1) {
+    const sIdx = options?.seriesIndex ?? 0;
+    const s = model.series[sIdx] ?? model.series[0];
+    if (s) targetSeries.push(s);
+  } else {
+    // Multi-series (interleaved or concurrent)
+    const visible = model.series.filter((s) => s.visible !== false);
+    if (visible.length <= 1) {
+      targetSeries = visible.length === 1 ? [visible[0]!] : [model.series[0]!];
+    } else if (visible.length > 3) {
+      speech.push({
+        startMs: 0,
+        text: `Maximum 3 series supported for ${mode} playback. Playing first 3 series only.`,
+        priority: 'polite',
       });
-      prevY = null;
+      targetSeries = visible.slice(0, 3);
     } else {
-      const midi = valueToMidi(pt.y, stats.min, stats.max, {
-        scaleType: prefs.audio.scale,
-        scaleMode: series.scale,
-        minMidi: voiceReg.minMidi,
-        maxMidi: voiceReg.maxMidi,
-      });
-
-      const frequency = midiToFrequency(midi);
-      const chirp = computeSlopeChirp(pt.y, prevY, yRange);
-      const landmark = landmarkMap.get(pt.index);
-
-      events.push({
-        startMs,
-        durationMs: slotMs,
-        frequency,
-        voiceId: series.voiceId,
-        gain: 1.0,
-        pan,
-        chirpSemitones: chirp.semitones,
-        earconId: landmark ? landmark.earconId : null,
-        sourcePointIndex: pt.index,
-      });
-
-      prevY = pt.y;
+      targetSeries = visible;
     }
   }
 
-  // Quartile anchors (AG-SDS-003 §3.8)
-  const speech: SpeechEvent[] = [];
-  if (prefs.speech.announceAnchors && pointsToPlay.length >= 4) {
-    const q1Idx = Math.floor(pointsToPlay.length * 0.25);
-    const q2Idx = Math.floor(pointsToPlay.length * 0.5);
-    const q3Idx = Math.floor(pointsToPlay.length * 0.75);
-
-    speech.push({ startMs: q1Idx * slotMs, text: 'quarter', priority: 'polite' });
-    speech.push({ startMs: q2Idx * slotMs, text: 'halfway', priority: 'polite' });
-    speech.push({ startMs: q3Idx * slotMs, text: 'three-quarters', priority: 'polite' });
+  if (targetSeries.length === 0) {
+    return {
+      planId,
+      tier: 1,
+      totalDurationMs: 0,
+      events: [],
+      speech: [],
+    };
   }
 
-  return {
-    planId,
-    tier: 1,
-    totalDurationMs: timing.totalDurationMs,
-    events,
-    speech,
-  };
+  const events: AudioEvent[] = [];
+
+  if (mode === 'concurrent' && targetSeries.length > 1) {
+    // ── Concurrent Mode (AG-54) ──
+    const maxN = Math.max(...targetSeries.map((s) => s.points.length));
+    const baseTiming = calculateOverviewTiming(maxN, prefs.audio.speed);
+    const slotMs = isCalm ? Math.round(baseTiming.slotMs * 1.5) : baseTiming.slotMs;
+    const totalDurationMs = maxN * slotMs;
+    const energyGain = 1 / Math.sqrt(targetSeries.length);
+
+    for (let p = 0; p < maxN; p++) {
+      const startMs = p * slotMs;
+      const pan = indexToPan(p, maxN, { isRtl, monoSafe: prefs.audio.monoSafe });
+
+      for (const s of targetSeries) {
+        const pt = s.points[p];
+        if (!pt) continue;
+
+        const sStats = analysis.stats.get(s.id) ?? computeStats(s);
+        const voiceReg = getVoiceRegister(s.voiceId, true); // Concurrent register bias
+        const sLandmarks = analysis.landmarks.filter((l) => l.seriesId === s.id);
+        const lm = sLandmarks.find((l) => l.pointIndex === pt.index);
+
+        let earconId = lm ? lm.earconId : null;
+        if (isCalm && earconId && lm?.type !== 'global-max' && lm?.type !== 'global-min') {
+          earconId = null; // Calm mode omits non-global earcons (AG-64)
+        }
+
+        if (pt.y === null) {
+          events.push({
+            startMs,
+            durationMs: slotMs,
+            frequency: null,
+            voiceId: s.voiceId,
+            gain: 0.1 * energyGain,
+            pan,
+            chirpSemitones: 0,
+            earconId: 'noise-hiss',
+            sourcePointIndex: pt.index,
+          });
+        } else {
+          const midi = valueToMidi(pt.y, sStats.min, sStats.max, {
+            scaleType: prefs.audio.scale,
+            scaleMode: s.scale,
+            minMidi: voiceReg.minMidi,
+            maxMidi: voiceReg.maxMidi,
+          });
+          const frequency = midiToFrequency(midi);
+          const yRange = sStats.max - sStats.min;
+          const prevY = p > 0 ? (s.points[p - 1]?.y ?? null) : null;
+          const chirp = isCalm ? { semitones: 0 } : computeSlopeChirp(pt.y, prevY, yRange);
+
+          events.push({
+            startMs,
+            durationMs: slotMs,
+            frequency,
+            voiceId: s.voiceId,
+            gain: energyGain,
+            pan,
+            chirpSemitones: chirp.semitones,
+            earconId,
+            sourcePointIndex: pt.index,
+          });
+        }
+      }
+    }
+
+    return {
+      planId,
+      tier: 1,
+      totalDurationMs,
+      events,
+      speech,
+    };
+  } else if (mode === 'interleaved' && targetSeries.length > 1) {
+    // ── Interleaved Mode (AG-54) ──
+    const maxN = Math.max(...targetSeries.map((s) => s.points.length));
+    const totalSlots = maxN * targetSeries.length;
+    const baseTiming = calculateOverviewTiming(totalSlots, prefs.audio.speed);
+    const slotMs = isCalm ? Math.round(baseTiming.slotMs * 1.5) : baseTiming.slotMs;
+    const totalDurationMs = totalSlots * slotMs;
+
+    let slotCounter = 0;
+    for (let p = 0; p < maxN; p++) {
+      const pan = indexToPan(p, maxN, { isRtl, monoSafe: prefs.audio.monoSafe });
+
+      for (const s of targetSeries) {
+        const pt = s.points[p];
+        const startMs = slotCounter * slotMs;
+        slotCounter++;
+
+        if (!pt) continue;
+
+        const sStats = analysis.stats.get(s.id) ?? computeStats(s);
+        const voiceReg = getVoiceRegister(s.voiceId, false);
+        const sLandmarks = analysis.landmarks.filter((l) => l.seriesId === s.id);
+        const lm = sLandmarks.find((l) => l.pointIndex === pt.index);
+
+        let earconId = lm ? lm.earconId : null;
+        if (isCalm && earconId && lm?.type !== 'global-max' && lm?.type !== 'global-min') {
+          earconId = null;
+        }
+
+        if (pt.y === null) {
+          events.push({
+            startMs,
+            durationMs: slotMs,
+            frequency: null,
+            voiceId: s.voiceId,
+            gain: 0.1,
+            pan,
+            chirpSemitones: 0,
+            earconId: 'noise-hiss',
+            sourcePointIndex: pt.index,
+          });
+        } else {
+          const midi = valueToMidi(pt.y, sStats.min, sStats.max, {
+            scaleType: prefs.audio.scale,
+            scaleMode: s.scale,
+            minMidi: voiceReg.minMidi,
+            maxMidi: voiceReg.maxMidi,
+          });
+          const frequency = midiToFrequency(midi);
+          const yRange = sStats.max - sStats.min;
+          const prevY = p > 0 ? (s.points[p - 1]?.y ?? null) : null;
+          const chirp = isCalm ? { semitones: 0 } : computeSlopeChirp(pt.y, prevY, yRange);
+
+          events.push({
+            startMs,
+            durationMs: slotMs,
+            frequency,
+            voiceId: s.voiceId,
+            gain: 1.0,
+            pan,
+            chirpSemitones: chirp.semitones,
+            earconId,
+            sourcePointIndex: pt.index,
+          });
+        }
+      }
+    }
+
+    return {
+      planId,
+      tier: 1,
+      totalDurationMs,
+      events,
+      speech,
+    };
+  } else {
+    // ── Solo Mode ──
+    const series = targetSeries[0]!;
+    const sStats = analysis.stats.get(series.id) ?? computeStats(series);
+    const sLandmarks = analysis.landmarks.filter((l) => l.seriesId === series.id);
+    const landmarkMap = new Map<number, Landmark>();
+    for (const lm of sLandmarks) {
+      landmarkMap.set(lm.pointIndex, lm);
+    }
+
+    const n = series.points.length;
+    const timing = calculateOverviewTiming(n, prefs.audio.speed);
+    let slotMs = timing.slotMs;
+    if (isCalm) {
+      slotMs = Math.round(slotMs * 1.5);
+    }
+
+    const maxSlots = Math.floor(12000 / slotMs);
+    const landmarkIndices = new Set(sLandmarks.map((l) => l.pointIndex));
+
+    let pointsToPlay: readonly DataPoint[] = series.points;
+    if (n > maxSlots) {
+      pointsToPlay = lttb(series.points, maxSlots, landmarkIndices);
+    }
+
+    const voiceReg = getVoiceRegister(series.voiceId, false);
+    const yRange = sStats.max - sStats.min;
+    let prevY: number | null = null;
+
+    for (let i = 0; i < pointsToPlay.length; i++) {
+      const pt = pointsToPlay[i]!;
+      const startMs = i * slotMs;
+      const pan = indexToPan(pt.index, n, { isRtl, monoSafe: prefs.audio.monoSafe });
+
+      if (pt.y === null) {
+        events.push({
+          startMs,
+          durationMs: slotMs,
+          frequency: null,
+          voiceId: series.voiceId,
+          gain: 0.1,
+          pan,
+          chirpSemitones: 0,
+          earconId: 'noise-hiss',
+          sourcePointIndex: pt.index,
+        });
+        prevY = null;
+      } else {
+        const midi = valueToMidi(pt.y, sStats.min, sStats.max, {
+          scaleType: prefs.audio.scale,
+          scaleMode: series.scale,
+          minMidi: voiceReg.minMidi,
+          maxMidi: voiceReg.maxMidi,
+        });
+        const frequency = midiToFrequency(midi);
+        const chirp = isCalm ? { semitones: 0 } : computeSlopeChirp(pt.y, prevY, yRange);
+        const landmark = landmarkMap.get(pt.index);
+
+        let earconId = landmark ? landmark.earconId : null;
+        if (isCalm && earconId && landmark?.type !== 'global-max' && landmark?.type !== 'global-min') {
+          earconId = null;
+        }
+
+        events.push({
+          startMs,
+          durationMs: slotMs,
+          frequency,
+          voiceId: series.voiceId,
+          gain: 1.0,
+          pan,
+          chirpSemitones: chirp.semitones,
+          earconId,
+          sourcePointIndex: pt.index,
+        });
+
+        prevY = pt.y;
+      }
+    }
+
+    if (prefs.speech.announceAnchors && pointsToPlay.length >= 4) {
+      const q1Idx = Math.floor(pointsToPlay.length * 0.25);
+      const q2Idx = Math.floor(pointsToPlay.length * 0.5);
+      const q3Idx = Math.floor(pointsToPlay.length * 0.75);
+
+      speech.push({ startMs: q1Idx * slotMs, text: 'quarter', priority: 'polite' });
+      speech.push({ startMs: q2Idx * slotMs, text: 'halfway', priority: 'polite' });
+      speech.push({ startMs: q3Idx * slotMs, text: 'three-quarters', priority: 'polite' });
+    }
+
+    return {
+      planId,
+      tier: 1,
+      totalDurationMs: pointsToPlay.length * slotMs,
+      events,
+      speech,
+    };
+  }
 }
 
 /**

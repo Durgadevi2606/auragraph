@@ -19,3 +19,4 @@ export * from './earcons';
 export * from './realize';
 export * from './drone';
 export * from './calibration';
+export * from './pool';

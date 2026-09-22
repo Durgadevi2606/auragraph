@@ -45,6 +45,7 @@ export type {
   Preferences,
   AudioPreferences,
   SpeechPreferences,
+  MultiSeriesMode,
 } from './domain/model/types.js';
 
 export { DEFAULT_PREFERENCES } from './domain/model/types.js';
@@ -216,8 +217,16 @@ export type {
 } from './shell/prefs/index.js';
 
 // ── Re-export input (shell) ──
-export { bindKeyboardController } from './shell/input/index.js';
-export type { KeyboardActions } from './shell/input/index.js';
+export { bindKeyboardController, bindTouchController } from './shell/input/index.js';
+export type { KeyboardActions, TouchHandlers, TouchOptions, TouchControllerHandle } from './shell/input/index.js';
+
+// ── Re-export speech (shell) ──
+export { StandaloneSpeechSynthesizer, SpeechModeManager, resolveEffectiveSpeechMode } from './shell/speech/index.js';
+export type { StandaloneSpeechOptions, SpeakOptions, DetectionHints } from './shell/speech/index.js';
+
+// ── Re-export audio pooling (shell) ──
+export { VoicePool } from './shell/audio/index.js';
+export type { PooledVoiceGraph } from './shell/audio/index.js';
 
 // ── Re-export adapter framework ──
 export { AdapterRegistry, globalAdapterRegistry } from './adapter.js';

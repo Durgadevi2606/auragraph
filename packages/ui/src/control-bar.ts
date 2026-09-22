@@ -78,6 +78,12 @@ export function mountControlBar(
       <button type="button" class="ag-btn ag-btn-primary ag-btn-play" aria-label="Play continuous audio overview (Space)">
         ▶ Overview
       </button>
+      <button type="button" class="ag-btn ag-btn-prev" aria-label="Step to previous data point (Left Arrow)">
+        ◀ Prev
+      </button>
+      <button type="button" class="ag-btn ag-btn-next" aria-label="Step to next data point (Right Arrow)">
+        Next ▶
+      </button>
       <button type="button" class="ag-btn ag-btn-danger ag-btn-stop" aria-label="Stop audio (Escape)">
         ⏹ Stop
       </button>
@@ -137,6 +143,8 @@ export function mountControlBar(
 
   // 3. Query Elements
   const playBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-play')!;
+  const prevBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-prev');
+  const nextBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-next');
   const stopBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-stop')!;
   const marksBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-marks')!;
   const tableBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-table')!;
@@ -154,6 +162,14 @@ export function mountControlBar(
     } else {
       void instance.playOverview();
     }
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    instance.previous();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    instance.next();
   });
 
   stopBtn.addEventListener('click', () => {

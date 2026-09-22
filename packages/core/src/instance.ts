@@ -49,7 +49,8 @@ import {
   type TierMachineState,
 } from './domain/fsm/index.js';
 import { mountA11yTree, toggleAccessibleTable, type A11yTreeHandle } from './shell/a11y/index.js';
-import { bindKeyboardController } from './shell/input/index.js';
+import { bindKeyboardController, bindTouchController, type TouchControllerHandle } from './shell/input/index.js';
+import { StandaloneSpeechSynthesizer, SpeechModeManager } from './shell/speech/index.js';
 import { valueToMidi, midiToFrequency, getVoiceRegister } from './domain/mapping/index.js';
 import {
   AudioBus,
@@ -76,6 +77,7 @@ export interface AttachOptions {
         referenceDrone?: boolean | undefined;
         monoSafe?: boolean | undefined;
         calmMode?: boolean | undefined;
+        multiSeriesMode?: 'solo' | 'interleaved' | 'concurrent' | undefined;
       }
     | undefined;
   speech?:
@@ -153,8 +155,11 @@ export class AuraGraphInstance {
   private bus: AudioBus | null = null;
   private scheduler: LookaheadScheduler | null = null;
   private unbindKeyboard: (() => void) | null = null;
+  private unbindTouch: TouchControllerHandle | null = null;
   private unbindVisibility: (() => void) | null = null;
   private activeDrone: DroneHandle | null = null;
+  private speechSynth: StandaloneSpeechSynthesizer;
+  private speechManager: SpeechModeManager;
 
   private eventListeners = new Map<keyof Events, Set<(payload: unknown) => void>>();
 
@@ -192,6 +197,11 @@ export class AuraGraphInstance {
           this.options.audio?.calmMode ??
           storedDomainPrefs.audio.calmMode ??
           DEFAULT_PREFERENCES.audio.calmMode,
+        multiSeriesMode:
+          this.options.audio?.multiSeriesMode ??
+          storedDomainPrefs.audio.multiSeriesMode ??
+          DEFAULT_PREFERENCES.audio.multiSeriesMode ??
+          'solo',
       },
       speech: {
         mode:
@@ -228,13 +238,21 @@ export class AuraGraphInstance {
       locale: this.options.speech?.locale ?? this._model.locale,
     });
 
-    // 5. Initialize FSM & Cursor
+    // 5. Speech & Input managers
+    this.speechSynth = new StandaloneSpeechSynthesizer({ bus: this.bus ?? undefined });
+    this.speechManager = new SpeechModeManager(this.prefs.speech.mode, undefined, {
+      liveRegions: this.a11yTree.regions,
+      standaloneSynth: this.speechSynth,
+    });
+
+    // 6. Initialize FSM & Cursor
     const pointCount = this._model.series[0]?.points.length ?? 0;
     this.cursor = createCursor(this._model.series.length, pointCount);
     this.tierState = createTierMachine();
 
-    // 6. Bind Keyboard actions
+    // 7. Bind Keyboard & Touch actions
     this.bindKeyboard();
+    this.bindTouch();
 
     this._status = 'ready';
 
@@ -300,6 +318,10 @@ export class AuraGraphInstance {
       this.bus.setMasterVolume(this.prefs.audio.volume);
     }
 
+    if (updates.speech?.mode != null) {
+      this.speechManager.setMode(this.prefs.speech.mode);
+    }
+
     saveStoredPreferences({
       audio: {
         volume: this.prefs.audio.volume,
@@ -315,6 +337,21 @@ export class AuraGraphInstance {
         announceAnchors: this.prefs.speech.announceAnchors,
       },
     });
+  }
+
+  get speechMode(): 'screen-reader' | 'standalone' {
+    return this.speechManager.effective;
+  }
+
+  setSpeechMode(mode: 'auto' | 'screen-reader' | 'standalone'): void {
+    this.updatePreferences({ speech: { mode } });
+  }
+
+  announce(
+    message: string,
+    options?: { priority?: 'polite' | 'assertive'; immediate?: boolean },
+  ): void {
+    this.speechManager.announce(message, options);
   }
 
   // ── Playback API ──
@@ -333,7 +370,7 @@ export class AuraGraphInstance {
       this.emitTierChange();
 
       const plan = buildPlan(this._model, 1, this.prefs);
-      this.a11yTree.regions.announcePolite('Playing overview');
+      this.announce('Playing overview', { priority: 'polite' });
 
       // Reference drone (AG-53): continuous tone at data mean pitch
       if (this.prefs.audio.referenceDrone && this.audioCtx && this.bus) {
@@ -384,7 +421,7 @@ export class AuraGraphInstance {
       this.emitTierChange();
 
       const plan = buildPlan(this._model, 2, this.prefs);
-      this.a11yTree.regions.announcePolite('Playing landmark digest');
+      this.announce('Playing landmark digest', { priority: 'polite' });
 
       this.scheduler.start(plan, {
         onComplete: () => {
@@ -436,7 +473,7 @@ export class AuraGraphInstance {
     this._status = 'ready';
 
     if (wasPlaying) {
-      this.a11yTree.regions.announceAssertive('Playback stopped.');
+      this.announce('Playback stopped.', { priority: 'assertive' });
       const endEv: PlaybackEndEvent = {
         tier: this.tierState.currentTier,
         completed: false,
@@ -691,6 +728,8 @@ export class AuraGraphInstance {
   detach(): void {
     this.stop();
     this.unbindKeyboard?.();
+    this.unbindTouch?.detach();
+    this.speechManager.destroy();
     this.unbindVisibility?.();
     this.a11yTree.unmount();
     this.eventListeners.clear();
@@ -776,7 +815,9 @@ export class AuraGraphInstance {
       locale: this.options.speech?.locale ?? this._model.locale,
     });
 
+    this.speechManager.setServices({ liveRegions: this.a11yTree.regions });
     this.bindKeyboard();
+    this.bindTouch();
   }
 
   private ensureAudioEngine(): void {
@@ -798,6 +839,7 @@ export class AuraGraphInstance {
     if (this.audioCtx && !this.bus) {
       this.bus = new AudioBus(this.audioCtx);
       this.bus.setMasterVolume(this.prefs.audio.volume);
+      this.speechSynth.setAudioBus(this.bus);
       this.scheduler = new LookaheadScheduler(this.audioCtx, this.bus);
       this.unbindVisibility = setupVisibilityListener(() => this.stop());
     }
@@ -918,6 +960,30 @@ export class AuraGraphInstance {
         this.a11yTree.regions.announcePolite(
           'Keyboard shortcuts: Space for overview, arrows to explore, L for landmarks, T for table, Escape to exit.',
         );
+      },
+    });
+  }
+
+  private bindTouch(): void {
+    this.unbindTouch?.detach();
+    const mountTarget =
+      this.targetEl.tagName?.toUpperCase() === 'CANVAS'
+        ? this.targetEl.parentElement || this.targetEl
+        : this.targetEl;
+    this.unbindTouch = bindTouchController(mountTarget, {
+      onNext: () => this.next(),
+      onPrev: () => this.previous(),
+      onNextSeries: () => this.nextSeries(),
+      onPrevSeries: () => this.prevSeries(),
+      onTwoFingerTap: () => {
+        void this.playOverview();
+      },
+      onDoubleTap: () => {
+        if (this._status === 'playing') {
+          this.pause();
+        } else {
+          void this.playOverview();
+        }
       },
     });
   }

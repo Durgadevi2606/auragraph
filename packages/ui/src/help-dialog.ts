@@ -94,6 +94,34 @@ export function showHelpDialog(
             </tr>
           </tbody>
         </table>
+
+        <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: 1rem; color: #fff;">Touch Gestures</h3>
+        <table class="ag-shortcuts-table">
+          <thead>
+            <tr>
+              <th scope="col">Gesture</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Swipe Left / Right</td>
+              <td>Step to next / previous data point</td>
+            </tr>
+            <tr>
+              <td>Swipe Up / Down</td>
+              <td>Switch previous / next data series</td>
+            </tr>
+            <tr>
+              <td>Two-Finger Tap</td>
+              <td>Play continuous audio overview</td>
+            </tr>
+            <tr>
+              <td>Double Tap</td>
+              <td>Toggle play / pause overview</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="ag-dialog-footer">

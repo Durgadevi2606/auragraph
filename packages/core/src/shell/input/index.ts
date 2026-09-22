@@ -14,3 +14,6 @@
 
 export { bindKeyboardController } from './keyboard.js';
 export type { KeyboardActions } from './keyboard.js';
+
+export { bindTouchController } from './touch.js';
+export type { TouchHandlers, TouchOptions, TouchControllerHandle } from './touch.js';

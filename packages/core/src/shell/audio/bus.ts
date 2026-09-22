@@ -119,6 +119,30 @@ export class AudioBus {
   }
 
   /**
+   * Ducks the tone bus gain (default -6 dB) during Standalone Mode speech (AG-REV-001 §50, AG-55).
+   * @param depthDb Ducking depth in dB (default -6 dB)
+   * @param rampSec Attack ramp duration in seconds (default 20ms)
+   */
+  public duck(depthDb = -6, rampSec = 0.02): void {
+    const targetGain = Math.pow(10, depthDb / 20);
+    const now = this.ctx.currentTime;
+    this.nodes.busGain.gain.cancelScheduledValues(now);
+    this.nodes.busGain.gain.setValueAtTime(this.nodes.busGain.gain.value, now);
+    this.nodes.busGain.gain.linearRampToValueAtTime(targetGain, now + rampSec);
+  }
+
+  /**
+   * Restores tone bus gain to 1.0 (0 dB) after speech finishes.
+   * @param rampSec Release ramp duration in seconds (default 50ms)
+   */
+  public unduck(rampSec = 0.05): void {
+    const now = this.ctx.currentTime;
+    this.nodes.busGain.gain.cancelScheduledValues(now);
+    this.nodes.busGain.gain.setValueAtTime(this.nodes.busGain.gain.value, now);
+    this.nodes.busGain.gain.linearRampToValueAtTime(1.0, now + rampSec);
+  }
+
+  /**
    * Sets the active series voice count to normalize concurrent energy (1 / sqrt(N)).
    * @param activeVoices Number of simultaneous voices
    */
