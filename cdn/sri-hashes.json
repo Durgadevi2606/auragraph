@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-09-22T18:27:31.612Z",
+  "version": "0.0.1",
+  "packages": {
+    "@auragraph/core": {
+      "file": "packages/core/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/core@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraph",
+      "sha384": "sha384-AA+OZkA54UU41yOLhj5p+yBw3zry1HVcEtYZyUelyKdgiawozTuv7RvGQV4UPCWS",
+      "sha512": "sha512-ZQWjEybFh7ZlFr7zchGE8jqf0J1JUBfa6jeBhIkuHSBwd4Sq78lFvijLNOt7eVz2IaXAMLfL3SQqF7GUS0c9Vw==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/core@0.0.1/dist/index.global.js\" integrity=\"sha384-AA+OZkA54UU41yOLhj5p+yBw3zry1HVcEtYZyUelyKdgiawozTuv7RvGQV4UPCWS\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/ui": {
+      "file": "packages/ui/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/ui@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphUI",
+      "sha384": "sha384-pj0mRTvzwIVRnfAtweuU7LjD91pOS12FNBPMXRIn+pRHlO/5vSHzG0b4Gq+mgmDK",
+      "sha512": "sha512-JHEpI5mehxnf7JiL9oEjLtIDC2GwUA0kBu+ePpwOVvwjkxut6ek1yC04EJkEyB3A+4iZ7q/4GGIlubF+J4/7zw==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/ui@0.0.1/dist/index.global.js\" integrity=\"sha384-pj0mRTvzwIVRnfAtweuU7LjD91pOS12FNBPMXRIn+pRHlO/5vSHzG0b4Gq+mgmDK\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-chartjs": {
+      "file": "packages/adapter-chartjs/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-chartjs@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterChartJS",
+      "sha384": "sha384-SFPP2pQX1SLDJDb/WotDe0eHS+wHFVKuvwdggwKmPJu7N+Xc+mN/9Km/ar+JUOrk",
+      "sha512": "sha512-9BHfvN8Fog4w46QWujpR53guDyU+1o5jOFmypMq69W5Y2C0f0jGgYGYJKxCerWGSHuxu90BRvnqPf9DSLT7LJw==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-chartjs@0.0.1/dist/index.global.js\" integrity=\"sha384-SFPP2pQX1SLDJDb/WotDe0eHS+wHFVKuvwdggwKmPJu7N+Xc+mN/9Km/ar+JUOrk\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-highcharts": {
+      "file": "packages/adapter-highcharts/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-highcharts@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterHighcharts",
+      "sha384": "sha384-jqs0hk8TW+uO/DJQy79/fmjjkKeVOOUkKc0TUF+imKm8GYDAZyaJzzzJQxME9QJU",
+      "sha512": "sha512-i1hVYjwYvs4g8//24C7lpHOUSH+wCrvzqc/prWwXinC20g/OLoVPGgkeMykcnRW1SHaHNn5sb+XKSCy9vKOabg==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-highcharts@0.0.1/dist/index.global.js\" integrity=\"sha384-jqs0hk8TW+uO/DJQy79/fmjjkKeVOOUkKc0TUF+imKm8GYDAZyaJzzzJQxME9QJU\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-echarts": {
+      "file": "packages/adapter-echarts/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-echarts@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterECharts",
+      "sha384": "sha384-O0SI+6Wv3b3ohav5PCjDdrAODVcNyDVYJpJY7hRxa8HInV0zusGj03gpg4rDIWKH",
+      "sha512": "sha512-Dnbwdn3cvJnx8scLyZgeBXwpznJFuEicWep5M0s08esJnNJwy+ElBPqWqdrT4nR32rWkAyfLErHi419E+G3fsg==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-echarts@0.0.1/dist/index.global.js\" integrity=\"sha384-O0SI+6Wv3b3ohav5PCjDdrAODVcNyDVYJpJY7hRxa8HInV0zusGj03gpg4rDIWKH\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-plotly": {
+      "file": "packages/adapter-plotly/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-plotly@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterPlotly",
+      "sha384": "sha384-oiNfjbvwA+/+K1iw8s5uQR4ngOO1+BNRgb5cviTqXnCEo4m8dHOPZN6/mpT5HN4j",
+      "sha512": "sha512-frsJXOQas9lIGldW8LEMg3lBWpO9tEJp1WzYaIn1wyOd//uO/cOJsmlzzjmXlZTFpdMx39Fr67GPnEpgfD9QuQ==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-plotly@0.0.1/dist/index.global.js\" integrity=\"sha384-oiNfjbvwA+/+K1iw8s5uQR4ngOO1+BNRgb5cviTqXnCEo4m8dHOPZN6/mpT5HN4j\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-table": {
+      "file": "packages/adapter-table/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-table@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterTable",
+      "sha384": "sha384-DrLg5cMgPAfKW5fZHnPLp1gm/LJBborXM8E40yUiB0G2N6sufv5inuTaOzinSaHu",
+      "sha512": "sha512-OWX84+H2fMakcqszgpooQv4snLePuh8yB1vzcMj1E1ai7+F21ltj8JnT9mwliQxClnvWrs+j4vbIVKnhwYHSDw==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-table@0.0.1/dist/index.global.js\" integrity=\"sha384-DrLg5cMgPAfKW5fZHnPLp1gm/LJBborXM8E40yUiB0G2N6sufv5inuTaOzinSaHu\" crossorigin=\"anonymous\"></script>"
+    },
+    "@auragraph/adapter-svg": {
+      "file": "packages/adapter-svg/dist/index.global.js",
+      "cdnUrl": "https://cdn.jsdelivr.net/npm/@auragraph/adapter-svg@0.0.1/dist/index.global.js",
+      "globalVariable": "AuraGraphAdapterSVG",
+      "sha384": "sha384-cPiWMQyVjLMxRH9F8n2ONa5FMszv8NaNqX3OEJwu/pcqabCP38PqETrvpTEHSPYL",
+      "sha512": "sha512-UmmbLV9x+iohKMPPxde9BQf/m7S/f/z0PKVZKX31gTrmyPpQc8fac6HvTfrSG/ORUGuiNq2S8rzCUEaXtOtuXg==",
+      "scriptTag": "<script src=\"https://cdn.jsdelivr.net/npm/@auragraph/adapter-svg@0.0.1/dist/index.global.js\" integrity=\"sha384-cPiWMQyVjLMxRH9F8n2ONa5FMszv8NaNqX3OEJwu/pcqabCP38PqETrvpTEHSPYL\" crossorigin=\"anonymous\"></script>"
+    }
+  }
+}

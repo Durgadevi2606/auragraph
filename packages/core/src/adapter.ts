@@ -44,8 +44,17 @@ const TIER_ORDER: Record<ExtractionTier, number> = {
   E: 4,
 };
 
+export interface LazyAdapterDefinition {
+  readonly name: string;
+  readonly tier: ExtractionTier;
+  readonly confidence: number;
+  readonly detect: (el: HTMLElement) => boolean;
+  readonly load: () => Promise<DataSourceAdapter | { default: DataSourceAdapter }>;
+}
+
 export class AdapterRegistry {
   private adapters: DataSourceAdapter[] = [];
+  private lazyAdapters: LazyAdapterDefinition[] = [];
 
   /**
    * Register a DataSourceAdapter.
@@ -56,6 +65,34 @@ export class AdapterRegistry {
     this.adapters = this.adapters.filter((a) => a.name !== adapter.name);
     // Prepend so later registered adapters take precedence
     this.adapters.unshift(adapter);
+  }
+
+  /**
+   * Register a lazy adapter loader (AG-70).
+   * The adapter is dynamically imported only when detect() matches on a chart element.
+   */
+  registerLazy(definition: LazyAdapterDefinition): void {
+    this.lazyAdapters = this.lazyAdapters.filter((d) => d.name !== definition.name);
+    this.lazyAdapters.unshift(definition);
+  }
+
+  /**
+   * Resolve and load matching lazy adapter for element if any.
+   */
+  async resolveLazyFor(el: HTMLElement): Promise<DataSourceAdapter | null> {
+    for (const lazy of this.lazyAdapters) {
+      try {
+        if (lazy.detect(el)) {
+          const mod = await lazy.load();
+          const adapter = 'default' in mod ? mod.default : mod;
+          this.register(adapter);
+          return adapter;
+        }
+      } catch {
+        continue;
+      }
+    }
+    return null;
   }
 
   /**
@@ -123,8 +160,15 @@ export class AdapterRegistry {
     }
 
     // Get all matching adapters in tier order
-    const candidates = this.detectAll(el);
-    if (candidates.length === 0) return null;
+    let candidates = this.detectAll(el);
+    if (candidates.length === 0) {
+      const lazyResolved = await this.resolveLazyFor(el);
+      if (lazyResolved) {
+        candidates = [lazyResolved];
+      } else {
+        return null;
+      }
+    }
 
     // Walk the ladder: try each adapter in order
     for (const adapter of candidates) {

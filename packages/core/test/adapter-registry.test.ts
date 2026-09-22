@@ -213,6 +213,40 @@ describe('AG-30: AdapterRegistry + Fallback Ladder', () => {
     });
   });
 
+  describe('registerLazy() (AG-70)', () => {
+    it('lazily loads and registers adapter upon detection during ladder extraction', async () => {
+      const registry = new AdapterRegistry();
+      let loadCount = 0;
+
+      registry.registerLazy({
+        name: 'lazy-custom',
+        tier: 'B',
+        confidence: 0.95,
+        detect: (el) => el.classList.contains('is-lazy-chart'),
+        load: async () => {
+          loadCount++;
+          return mockAdapter('lazy-custom', 'B', 0.95, true, true);
+        },
+      });
+
+      const nonMatching = document.createElement('div');
+      const matching = document.createElement('div');
+      matching.className = 'is-lazy-chart';
+
+      // Non-matching element should not trigger loader
+      const result1 = await registry.extractWithLadder(nonMatching);
+      expect(result1).toBeNull();
+      expect(loadCount).toBe(0);
+
+      // Matching element should resolve lazy adapter and extract
+      const result2 = await registry.extractWithLadder(matching);
+      expect(result2).not.toBeNull();
+      expect(loadCount).toBe(1);
+      expect(result2!.adapter.name).toBe('lazy-custom');
+      expect(registry.get('lazy-custom')).toBeDefined();
+    });
+  });
+
   describe('clear()', () => {
     it('removes all adapters', () => {
       const registry = new AdapterRegistry();

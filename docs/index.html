@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AuraGraph — Screen-reader-first, zero-training accessible web chart sonification engine for blind and low-vision users.">
+  <title>AuraGraph — Accessible Web Chart Sonification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(22, 27, 34, 0.75);
+      --card-border: rgba(56, 139, 253, 0.2);
+      --primary: #58a6ff;
+      --primary-glow: rgba(88, 166, 255, 0.35);
+      --accent: #2ea043;
+      --accent-glow: rgba(46, 160, 67, 0.35);
+      --text: #f0f6fc;
+      --text-muted: #8b949e;
+      --code-bg: #161b22;
+      --font-heading: 'Outfit', -apple-system, sans-serif;
+      --font-body: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(56, 139, 253, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(46, 160, 67, 0.1) 0px, transparent 50%);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .logo {
+      font-family: var(--font-heading);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .logo-badge {
+      font-size: 0.75rem;
+      background: rgba(88, 166, 255, 0.2);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(88, 166, 255, 0.4);
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    /* Hero */
+    .hero {
+      padding: 48px 0 32px;
+      text-align: center;
+    }
+    .hero-badge-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #c9d1d9;
+    }
+    .badge-primary { background: rgba(88, 166, 255, 0.15); border-color: rgba(88, 166, 255, 0.4); color: var(--primary); }
+    .badge-accent { background: rgba(46, 160, 67, 0.15); border-color: rgba(46, 160, 67, 0.4); color: #3fb950; }
+
+    .hero-title {
+      font-family: var(--font-heading);
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 30%, #a5d6ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 760px;
+      margin: 0 auto 36px;
+    }
+
+    /* Live Demo Card (Above the Fold) */
+    .demo-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 48px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), 0 0 24px var(--primary-glow);
+      backdrop-filter: blur(12px);
+    }
+    .demo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .demo-title {
+      font-family: var(--font-heading);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .chart-container {
+      width: 100%;
+      height: 260px;
+      background: rgba(13, 17, 23, 0.8);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-end;
+      padding: 20px 40px;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .btn-primary {
+      background: #238636;
+      color: #fff;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-danger {
+      background: #da3633;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #f85149; }
+    .btn-secondary {
+      background: #21262d;
+      color: #c9d1d9;
+      border-color: #30363d;
+    }
+    .btn-secondary:hover { background: #30363d; border-color: #8b949e; }
+
+    .status-badge {
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Features Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 48px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 24px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(88, 166, 255, 0.4);
+    }
+    .card h3 {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+
+    /* Code Block */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #e6edf3;
+      margin-bottom: 16px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 32px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="#" class="logo">
+        <span>AuraGraph</span>
+        <span class="logo-badge">v0.0.1</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="api-reference.md">API Reference</a></li>
+        <li><a href="adapter-authoring-guide.md">Adapters</a></li>
+        <li><a href="cdn-usage.md">CDN & SRI</a></li>
+        <li><a href="csp-compatibility.md">CSP</a></li>
+        <li><a href="https://github.com/Durgadevi2606/auragraph.git" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+
+    <header class="hero">
+      <div class="hero-badge-row">
+        <span class="badge badge-primary">ASL-1 Sound Grammar</span>
+        <span class="badge badge-accent">Zero Network Egress</span>
+        <span class="badge">Pure TypeScript Monorepo</span>
+        <span class="badge">WCAG 2.1 AA / AAA</span>
+      </div>
+      <h1 class="hero-title">Sound Grammar for Every Web Chart</h1>
+      <p class="hero-subtitle">
+        An embeddable, dependency-free TypeScript engine making web charts explorable by ear and
+        screen reader. Zero training required. We duck our own output, never the user’s.
+      </p>
+    </header>
+
+    <!-- LIVE DEMO ABOVE THE FOLD (AG-73) -->
+    <main class="demo-card">
+      <div class="demo-header">
+        <div>
+          <h2 class="demo-title">Live Audible Demo — Quarterly Revenue Trajectory</h2>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Historical Data Sonification · Pentatonic Pitch Snapping · Stereo Spatialization</span>
+        </div>
+        <div class="status-badge" id="demo-status">Ready · Idle</div>
+      </div>
+
+      <div class="chart-container" id="live-chart-target" tabindex="0" role="application" aria-label="Live Demo Chart. Use Space to play overview, arrows to step points.">
+        <svg class="chart-svg" viewBox="0 0 800 200" preserveAspectRatio="none">
+          <!-- Guide lines -->
+          <line x1="0" y1="50" x2="800" y2="50" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4"/>
+          <line x1="0" y1="100" x2="800" y2="100" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4"/>
+          <line x1="0" y1="150" x2="800" y2="150" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4"/>
+          <!-- Polyline path -->
+          <polyline
+            id="demo-path"
+            fill="none"
+            stroke="#58a6ff"
+            stroke-width="3"
+            points="50,150 150,110 250,160 350,90 450,40 550,70 650,30 750,80"
+          />
+          <!-- Interactive Points -->
+          <circle cx="50" cy="150" r="5" fill="#58a6ff"/>
+          <circle cx="150" cy="110" r="5" fill="#58a6ff"/>
+          <circle cx="250" cy="160" r="5" fill="#da3633"/><!-- Trough -->
+          <circle cx="350" cy="90" r="5" fill="#58a6ff"/>
+          <circle cx="450" cy="40" r="5" fill="#58a6ff"/>
+          <circle cx="550" cy="70" r="5" fill="#58a6ff"/>
+          <circle cx="650" cy="30" r="7" fill="#2ea043"/><!-- Peak -->
+          <circle cx="750" cy="80" r="5" fill="#58a6ff"/>
+        </svg>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-play-overview">
+          ▶ Play Audio Overview
+        </button>
+        <button type="button" class="btn btn-danger" id="btn-stop">
+          ⏹ Stop
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-prev-pt">
+          ◀ Prev Point
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-next-pt">
+          Next Point ▶
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-landmarks">
+          ⚑ Landmarks
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-calibrate">
+          🔊 Calibration Tone
+        </button>
+      </div>
+    </main>
+
+    <!-- Quickstart & Architecture -->
+    <section class="grid">
+      <div class="card">
+        <h3>⚡ Quickstart (npm)</h3>
+        <p>Install the zero-dependency core package:</p>
+        <pre><code>pnpm add @auragraph/core @auragraph/ui</code></pre>
+        <p>Attach in two lines of TypeScript:</p>
+        <pre><code>import { AuraGraph } from '@auragraph/core';
+const inst = AuraGraph.attach('#my-chart');</code></pre>
+      </div>
+
+      <div class="card">
+        <h3>🌐 Drop-in CDN with SRI</h3>
+        <p>Use pre-built, tamper-proof IIFE bundles directly via script tags:</p>
+        <pre><code>&lt;script
+  src="https://cdn.jsdelivr.net/npm/@auragraph/core@0.0.1/dist/index.global.js"
+  crossorigin="anonymous"&gt;
+&lt;/script&gt;</code></pre>
+        <p>See <a href="cdn-usage.md" style="color: var(--primary);">cdn-usage.md</a> for complete SHA-384 hashes.</p>
+      </div>
+
+      <div class="card">
+        <h3>🎹 Sound Grammar ASL-1</h3>
+        <p>Evidence-based mapping rules: 6 timbres, 8 earcons, slope-dependent chirps, and continuous baseline drone.</p>
+        <ul style="padding-left: 20px; color: var(--text-muted); font-size: 0.9rem;">
+          <li>Y value mapped to pentatonic pitch</li>
+          <li>X position mapped to stereo pan</li>
+          <li>Global max & min earcons</li>
+          <li>Data gap unpitched noise hiss</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <p>AuraGraph is released under the Apache-2.0 License. Designed for blind and low-vision accessibility.</p>
+    </footer>
+  </div>
+
+  <!-- Load AuraGraph Core bundle -->
+  <script src="../packages/core/dist/index.global.js"></script>
+  <script>
+    if (typeof AuraGraph !== 'undefined') {
+      const liveTarget = document.getElementById('live-chart-target');
+      const statusEl = document.getElementById('demo-status');
+
+      const sampleData = {
+        title: 'Quarterly Revenue Trajectory',
+        type: 'line',
+        series: [{
+          name: 'Revenue',
+          points: [
+            { x: 'Q1 2024', y: 50 },
+            { x: 'Q2 2024', y: 90 },
+            { x: 'Q3 2024', y: 40 }, // Trough
+            { x: 'Q4 2024', y: 110 },
+            { x: 'Q1 2025', y: 160 },
+            { x: 'Q2 2025', y: 130 },
+            { x: 'Q3 2025', y: 170 }, // Peak
+            { x: 'Q4 2025', y: 120 }
+          ]
+        }]
+      };
+
+      const inst = AuraGraph.attach(liveTarget, { data: sampleData });
+
+      inst.on('tierchange', () => {
+        statusEl.textContent = `Status: ${inst.status} · Tier ${inst.tier}`;
+      });
+
+      inst.on('playbackend', () => {
+        statusEl.textContent = `Status: ready · Idle`;
+      });
+
+      document.getElementById('btn-play-overview').addEventListener('click', () => {
+        inst.playOverview();
+      });
+
+      document.getElementById('btn-stop').addEventListener('click', () => {
+        inst.stop();
+      });
+
+      document.getElementById('btn-prev-pt').addEventListener('click', () => {
+        inst.previous();
+        const cur = inst.cursorState;
+        statusEl.textContent = `Point ${cur.pointIndex + 1} / 8`;
+      });
+
+      document.getElementById('btn-next-pt').addEventListener('click', () => {
+        inst.next();
+        const cur = inst.cursorState;
+        statusEl.textContent = `Point ${cur.pointIndex + 1} / 8`;
+      });
+
+      document.getElementById('btn-landmarks').addEventListener('click', () => {
+        inst.playDigest();
+      });
+
+      document.getElementById('btn-calibrate').addEventListener('click', () => {
+        inst.playCalibrationTone();
+        statusEl.textContent = `Playing 440 Hz Calibration Tone`;
+      });
+    }
+  </script>
+</body>
+</html>

@@ -230,7 +230,7 @@ export type { PooledVoiceGraph } from './shell/audio/index.js';
 
 // ── Re-export adapter framework ──
 export { AdapterRegistry, globalAdapterRegistry } from './adapter.js';
-export type { DataSourceAdapter, LadderExtractionResult } from './adapter.js';
+export type { DataSourceAdapter, LadderExtractionResult, LazyAdapterDefinition } from './adapter.js';
 
 // ── Re-export instance and public AuraGraph orchestrator ──
 export { AuraGraph, AuraGraphInstance } from './instance.js';

@@ -2,6 +2,7 @@
   "name": "auragraph",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Zero-training, screen-reader-first accessible web chart sonification engine",
   "license": "Apache-2.0",
   "author": "PRANESH M S <pranesh@auragraph.dev>, Durgadevi B <durgadevi@auragraph.dev>",
