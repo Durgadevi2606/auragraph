@@ -36,7 +36,7 @@ export async function ensureAudioContext(): Promise<AudioContext> {
         throw new AuraGraphError(
           ErrorCode.AUTOPLAY_BLOCKED,
           `Failed to resume AudioContext: ${(err as Error).message}`,
-          { recoverable: false, cause: err }
+          { recoverable: false, cause: err },
         );
       }
     }
@@ -53,7 +53,7 @@ export async function ensureAudioContext(): Promise<AudioContext> {
     throw new AuraGraphError(
       ErrorCode.NO_AUDIO_CONTEXT,
       'Web Audio API is not supported in this environment.',
-      { recoverable: false }
+      { recoverable: false },
     );
   }
 
@@ -66,7 +66,7 @@ export async function ensureAudioContext(): Promise<AudioContext> {
     throw new AuraGraphError(
       ErrorCode.AUTOPLAY_BLOCKED,
       `Failed to initialize AudioContext: ${(err as Error).message}`,
-      { recoverable: false, cause: err }
+      { recoverable: false, cause: err },
     );
   }
 

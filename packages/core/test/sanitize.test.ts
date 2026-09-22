@@ -173,7 +173,9 @@ describe('AG-4: Sanitization', () => {
 
     it('detects dangerous keys in nested objects', () => {
       // Real attack: JSON with __proto__ nested in a data payload
-      const nested = JSON.parse('{"series": [{"points": [{"x": "Jan", "y": 42, "__proto__": {"polluted": true}}]}]}');
+      const nested = JSON.parse(
+        '{"series": [{"points": [{"x": "Jan", "y": 42, "__proto__": {"polluted": true}}]}]}',
+      );
       expect(findPollutionKey(nested)).toBe('__proto__');
     });
 

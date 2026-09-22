@@ -25,12 +25,12 @@ An embeddable JavaScript library that makes web charts explorable by ear and key
 
 ## Sound Grammar (ASL-1)
 
-| Channel | Carries | Never Carries |
-|---------|---------|---------------|
-| **Timbre** | Series identity | Value, landmark |
-| **Pitch** | Y value | Series identity |
-| **Stereo pan** | X position (redundant) | Value |
-| **Earcon overlay** | Landmark type | Series identity |
+| Channel            | Carries                | Never Carries   |
+| ------------------ | ---------------------- | --------------- |
+| **Timbre**         | Series identity        | Value, landmark |
+| **Pitch**          | Y value                | Series identity |
+| **Stereo pan**     | X position (redundant) | Value           |
+| **Earcon overlay** | Landmark type          | Series identity |
 
 ## Project Status
 

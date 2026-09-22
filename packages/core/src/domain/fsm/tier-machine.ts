@@ -28,7 +28,7 @@ export type TierEvent =
 
 export function createTierMachine(
   initialTier: Tier = 0,
-  initialStatus: InstanceStatus = 'ready'
+  initialStatus: InstanceStatus = 'ready',
 ): TierMachineState {
   return {
     currentTier: initialTier,
@@ -44,10 +44,7 @@ export function createTierMachine(
  * - Space toggles play/pause when in Tier 1
  * - Direct transition from any tier to any other tier in a single event
  */
-export function transitionTier(
-  state: TierMachineState,
-  event: TierEvent
-): TierMachineState {
+export function transitionTier(state: TierMachineState, event: TierEvent): TierMachineState {
   switch (event.type) {
     case 'ESCAPE':
       // Escape exits to silence from anywhere (AG-SDS-003 §2 & §6)
@@ -59,8 +56,7 @@ export function transitionTier(
     case 'TRIGGER_OVERVIEW':
       if (state.currentTier === 1) {
         // In Tier 1: Space toggles between playing and paused
-        const nextStatus: InstanceStatus =
-          state.status === 'playing' ? 'paused' : 'playing';
+        const nextStatus: InstanceStatus = state.status === 'playing' ? 'paused' : 'playing';
         return {
           currentTier: 1,
           status: nextStatus,

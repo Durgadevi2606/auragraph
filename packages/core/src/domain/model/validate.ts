@@ -43,15 +43,18 @@ import { AuraGraphError, ErrorCode } from '../../errors.js';
  * since TypeScript types are erased at runtime.
  */
 const VALID_CHART_TYPES = new Set<string>([
-  'line', 'bar', 'scatter', 'area', 'stacked-bar', 'stacked-area',
+  'line',
+  'bar',
+  'scatter',
+  'area',
+  'stacked-bar',
+  'stacked-area',
 ]);
 
 /**
  * Valid axis types.
  */
-const VALID_AXIS_TYPES = new Set<string>([
-  'category', 'linear', 'time', 'log',
-]);
+const VALID_AXIS_TYPES = new Set<string>(['category', 'linear', 'time', 'log']);
 
 /**
  * Voice IDs assigned to series in order (AG-SDS-003 §3.3).
@@ -94,19 +97,14 @@ export interface ParseResult {
  * @throws {AuraGraphError} AG-E003 for data too large
  * @throws {AuraGraphError} AG-E004 for empty series
  */
-export function parseChartModel(
-  input: unknown,
-  locale?: string,
-): ParseResult {
+export function parseChartModel(input: unknown, locale?: string): ParseResult {
   const warnings: string[] = [];
 
   // ── Step 0: Reject if not an object ──
   if (input === null || input === undefined || typeof input !== 'object') {
-    throw new AuraGraphError(
-      ErrorCode.INVALID_DATA,
-      'Chart data must be a non-null object',
-      { recoverable: false },
-    );
+    throw new AuraGraphError(ErrorCode.INVALID_DATA, 'Chart data must be a non-null object', {
+      recoverable: false,
+    });
   }
 
   // ── Step 1: Prototype pollution check ──
@@ -123,11 +121,9 @@ export function parseChartModel(
 
   // ── Step 2: Validate series array exists ──
   if (!Array.isArray(raw.series) || raw.series.length === 0) {
-    throw new AuraGraphError(
-      ErrorCode.EMPTY_SERIES,
-      'At least one series is required',
-      { recoverable: false },
-    );
+    throw new AuraGraphError(ErrorCode.EMPTY_SERIES, 'At least one series is required', {
+      recoverable: false,
+    });
   }
 
   // ── Step 3: Check series count ──
@@ -153,11 +149,9 @@ export function parseChartModel(
   }
 
   if (parsedSeries.length === 0) {
-    throw new AuraGraphError(
-      ErrorCode.EMPTY_SERIES,
-      'All series were empty after validation',
-      { recoverable: false },
-    );
+    throw new AuraGraphError(ErrorCode.EMPTY_SERIES, 'All series were empty after validation', {
+      recoverable: false,
+    });
   }
 
   // ── Step 6: Parse axes ──
@@ -192,11 +186,10 @@ function parseSeries(
 ): Series {
   // Validate points array
   if (!Array.isArray(input.points) || input.points.length === 0) {
-    throw new AuraGraphError(
-      ErrorCode.EMPTY_SERIES,
-      `Series ${seriesIndex} has no data points`,
-      { recoverable: false, details: { seriesIndex } },
-    );
+    throw new AuraGraphError(ErrorCode.EMPTY_SERIES, `Series ${seriesIndex} has no data points`, {
+      recoverable: false,
+      details: { seriesIndex },
+    });
   }
 
   // Check point count limit
@@ -315,17 +308,13 @@ function sortPointsByX(
     if (chartType !== 'scatter') {
       const xSet = new Set(points.map((p) => p.x as number));
       if (xSet.size < points.length) {
-        warnings.push(
-          `Series ${seriesIndex}: duplicate x values detected in a ${chartType} chart`,
-        );
+        warnings.push(`Series ${seriesIndex}: duplicate x values detected in a ${chartType} chart`);
       }
     }
     return points;
   }
 
-  warnings.push(
-    `Series ${seriesIndex}: x values were unsorted — sorted ascending`,
-  );
+  warnings.push(`Series ${seriesIndex}: x values were unsorted — sorted ascending`);
 
   return [...points].sort((a, b) => (a.x as number) - (b.x as number));
 }

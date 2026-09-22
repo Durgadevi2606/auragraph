@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { DataPoint, Series } from '../src/domain/model/types';
-import {
-  analyzeModel,
-  computeStats,
-  detectLandmarks,
-  lttb,
-} from '../src/domain/analysis';
+import { analyzeModel, computeStats, detectLandmarks, lttb } from '../src/domain/analysis';
 
 function makeSeries(values: readonly (number | null)[], id = 's1'): Series {
   const points: DataPoint[] = values.map((y, index) => ({
@@ -266,9 +261,7 @@ describe('AG-6 & AG-7 & AG-9: Domain Analysis', () => {
           (values, threshold, rawForced) => {
             const s = makeSeries(values);
             // Limit forced indices to valid range within values
-            const forced = new Set(
-              rawForced.map((idx) => idx % values.length)
-            );
+            const forced = new Set(rawForced.map((idx) => idx % values.length));
 
             const decimated = lttb(s.points, threshold, forced);
             const survivingIndices = new Set(decimated.map((p) => p.index));
@@ -276,9 +269,9 @@ describe('AG-6 & AG-7 & AG-9: Domain Analysis', () => {
             for (const forcedIdx of forced) {
               expect(survivingIndices.has(forcedIdx)).toBe(true);
             }
-          }
+          },
         ),
-        { numRuns: 200 }
+        { numRuns: 200 },
       );
     });
 
@@ -302,9 +295,9 @@ describe('AG-6 & AG-7 & AG-9: Domain Analysis', () => {
             expect(stats.iqr).toBeGreaterThanOrEqual(0);
             expect(stats.volatility).toBeGreaterThanOrEqual(0);
             expect(stats.volatility).toBeLessThanOrEqual(1);
-          }
+          },
         ),
-        { numRuns: 300 }
+        { numRuns: 300 },
       );
     });
   });

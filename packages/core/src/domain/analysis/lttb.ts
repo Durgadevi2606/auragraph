@@ -16,13 +16,9 @@ function triangleArea(
   x2: number,
   y2: number,
   x3: number,
-  y3: number
+  y3: number,
 ): number {
-  return (
-    Math.abs(
-      (x1 - x3) * (y2 - y1) - (x1 - x2) * (y3 - y1)
-    ) * 0.5
-  );
+  return Math.abs((x1 - x3) * (y2 - y1) - (x1 - x2) * (y3 - y1)) * 0.5;
 }
 
 /**
@@ -39,7 +35,7 @@ function triangleArea(
 export function lttb(
   points: readonly DataPoint[],
   threshold: number,
-  forcedIndices?: ReadonlySet<number>
+  forcedIndices?: ReadonlySet<number>,
 ): readonly DataPoint[] {
   const n = points.length;
 

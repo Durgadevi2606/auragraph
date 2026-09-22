@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="AuraGraph Playground — Screen-reader-first, zero-training accessible web chart sonification engine for blind and low-vision users."
+    />
+    <title>AuraGraph — Accessible Chart Sonification Playground</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div class="ag-container">
+      <!-- Header -->
+      <header class="ag-hero">
+        <div class="ag-badge-row">
+          <span class="ag-badge ag-badge-indigo">Sound Grammar ASL-1</span>
+          <span class="ag-badge ag-badge-emerald">Zero Network Egress</span>
+          <span class="ag-badge ag-badge-cyan">WCAG 2.1 AA / AAA</span>
+        </div>
+        <h1 class="ag-title">AuraGraph Interactive Playground</h1>
+        <p class="ag-subtitle">
+          An embeddable, dependency-free TypeScript engine making web charts explorable by ear and
+          screen reader. Authentic historical data, zero simulated mocks, and strict adherence to
+          spatialized sound grammar.
+        </p>
+      </header>
+
+      <!-- Screen Reader Navigation Guide -->
+      <section class="ag-guide-card" aria-labelledby="guide-heading">
+        <h2 id="guide-heading" class="ag-guide-title">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Screen Reader & Keyboard Exploration Guide
+        </h2>
+        <p class="ag-guide-text">
+          Focus into any chart container below (NVDA / JAWS automatically enters Forms / Focus mode
+          via
+          <span class="ag-kbd-pill">role="application"</span>). Use
+          <span class="ag-kbd-pill">Space</span> for continuous audio overview,
+          <span class="ag-kbd-pill">←</span> / <span class="ag-kbd-pill">→</span> to navigate
+          points, <span class="ag-kbd-pill">L</span> to jump between landmark peaks/troughs,
+          <span class="ag-kbd-pill">T</span> for the accessible HTML table, and
+          <span class="ag-kbd-pill">Escape</span> to stop audio or exit without keyboard traps.
+        </p>
+      </section>
+
+      <!-- Main Section: India COVID-19 Trajectory -->
+      <main>
+        <section class="ag-chart-card" aria-labelledby="chart-1-heading">
+          <div class="ag-card-header">
+            <div>
+              <h2 id="chart-1-heading" class="ag-chart-title">
+                India COVID-19 Epidemic Trajectory (2020–2021)
+              </h2>
+              <p class="ag-chart-desc">
+                Real historical 7-day moving averages (thousands per day). Features Wave 1 peak
+                (Sept 2020), trough (Feb 2021), Wave 2 peak (May 2021), and authentic holiday
+                reporting gaps.
+              </p>
+            </div>
+          </div>
+
+          <div class="ag-chart-canvas-wrap">
+            <canvas
+              id="covid-chart"
+              aria-label="India COVID-19 epidemic trajectory line chart"
+            ></canvas>
+          </div>
+
+          <!-- Sandbox Direct Actions -->
+          <div class="ag-test-actions">
+            <button type="button" id="btn-export-csv-covid" class="ag-action-btn">
+              ⬇ Download Accessible CSV
+            </button>
+            <button type="button" id="btn-speak-summary-covid" class="ag-action-btn">
+              🗣 Read Statistical Digest (X)
+            </button>
+          </div>
+        </section>
+
+        <!-- Secondary Section: India Climatological Normals -->
+        <section class="ag-chart-card" style="margin-top: 32px" aria-labelledby="chart-2-heading">
+          <div class="ag-card-header">
+            <div>
+              <h2 id="chart-2-heading" class="ag-chart-title">
+                India Climatological Normals (Rainfall & Temperature)
+              </h2>
+              <p class="ag-chart-desc">
+                Source: India Meteorological Department 1981–2010 historical averages. Demonstrates
+                multi-series sonification across dual units (mm & °C).
+              </p>
+            </div>
+          </div>
+
+          <div class="ag-chart-canvas-wrap">
+            <canvas
+              id="climate-chart"
+              aria-label="India monthly rainfall and temperature line chart"
+            ></canvas>
+          </div>
+
+          <div class="ag-test-actions">
+            <button type="button" id="btn-export-csv-climate" class="ag-action-btn">
+              ⬇ Download Climate CSV
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="ag-footer">
+        <div><strong>AuraGraph</strong> · ASL-1 v2.0 · Open Source (Apache-2.0)</div>
+        <div>
+          Designed for blind & low-vision individuals, screen reader users, and inclusive educators.
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

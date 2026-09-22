@@ -135,12 +135,7 @@ export {
   createTierMachine,
   transitionTier,
 } from './domain/fsm/index.js';
-export type {
-  CursorState,
-  MoveResult,
-  TierMachineState,
-  TierEvent,
-} from './domain/fsm/index.js';
+export type { CursorState, MoveResult, TierMachineState, TierEvent } from './domain/fsm/index.js';
 
 // ── Re-export audio engine (shell) ──
 export {
@@ -175,10 +170,7 @@ export {
   SCHEDULER_INTERVAL_MS,
   SCHEDULER_LOOKAHEAD_MS,
 } from './shell/scheduler/index.js';
-export type {
-  SchedulerStatus,
-  SchedulerCallbacks,
-} from './shell/scheduler/index.js';
+export type { SchedulerStatus, SchedulerCallbacks } from './shell/scheduler/index.js';
 
 // ── Re-export a11y DOM (shell) ──
 export {
@@ -194,6 +186,28 @@ export type {
   PointLocation,
   LiveRegionOptions,
 } from './shell/a11y/index.js';
+
+// ── Re-export preferences (shell) ──
+export {
+  STORAGE_KEY,
+  DEFAULT_CONSENT_DURATION_MS,
+  DEFAULT_STORED_PREFERENCES,
+  loadStoredPreferences,
+  saveStoredPreferences,
+  storedToPreferences,
+  getOriginConsent,
+  setOriginConsent,
+  revokeOriginConsent,
+  clearStoredPreferences,
+} from './shell/prefs/index.js';
+export type {
+  ConsentRecord,
+  StoredA11yPreferences,
+  StoredAudioPreferences,
+  StoredSpeechPreferences,
+  StoredPreferences,
+  PreferencesUpdates,
+} from './shell/prefs/index.js';
 
 // ── Re-export input (shell) ──
 export { bindKeyboardController } from './shell/input/index.js';
@@ -230,4 +244,3 @@ export const VERSION = '0.0.1';
  * Muscle memory is an API. (AG-TSS-008 §9)
  */
 export const GRAMMAR_VERSION = 'ASL-1';
-

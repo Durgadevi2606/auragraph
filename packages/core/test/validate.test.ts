@@ -4,11 +4,7 @@
  * and adversarial inputs.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  parseChartModel,
-  AuraGraphError,
-  ErrorCode,
-} from '../src/index.js';
+import { parseChartModel, AuraGraphError, ErrorCode } from '../src/index.js';
 import type { ChartModelInput } from '../src/index.js';
 
 /**
@@ -18,14 +14,16 @@ function minimalInput(overrides?: Partial<ChartModelInput>): ChartModelInput {
   return {
     title: 'Test Chart',
     type: 'line',
-    series: [{
-      name: 'Revenue',
-      points: [
-        { x: 'Jan', y: 10 },
-        { x: 'Feb', y: 20 },
-        { x: 'Mar', y: 30 },
-      ],
-    }],
+    series: [
+      {
+        name: 'Revenue',
+        points: [
+          { x: 'Jan', y: 10 },
+          { x: 'Feb', y: 20 },
+          { x: 'Mar', y: 30 },
+        ],
+      },
+    ],
     xAxis: { label: 'Month', type: 'category' },
     yAxis: { label: 'Revenue', unit: '₹ million' },
     ...overrides,
@@ -71,14 +69,16 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('preserves null y values as genuine gaps', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Revenue',
-          points: [
-            { x: 'Jan', y: 10 },
-            { x: 'Feb', y: null },
-            { x: 'Mar', y: 30 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Revenue',
+            points: [
+              { x: 'Jan', y: 10 },
+              { x: 'Feb', y: null },
+              { x: 'Mar', y: 30 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
       const points = result.model.series[0]!.points;
@@ -120,14 +120,16 @@ describe('AG-3: ChartModel Validation', () => {
   describe('Y-value coercion (IR-1)', () => {
     it('coerces NaN to null with a warning', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Test',
-          points: [
-            { x: 'A', y: 10 },
-            { x: 'B', y: NaN },
-            { x: 'C', y: 30 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Test',
+            points: [
+              { x: 'A', y: 10 },
+              { x: 'B', y: NaN },
+              { x: 'C', y: 30 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
       const points = result.model.series[0]!.points;
@@ -138,14 +140,16 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('coerces Infinity to null with a warning', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Test',
-          points: [
-            { x: 'A', y: Infinity },
-            { x: 'B', y: -Infinity },
-            { x: 'C', y: 30 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Test',
+            points: [
+              { x: 'A', y: Infinity },
+              { x: 'B', y: -Infinity },
+              { x: 'C', y: 30 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
 
@@ -166,10 +170,12 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('truncates long series names to 100 chars', () => {
       const input = minimalInput({
-        series: [{
-          name: 'y'.repeat(150),
-          points: [{ x: '1', y: 1 }],
-        }],
+        series: [
+          {
+            name: 'y'.repeat(150),
+            points: [{ x: '1', y: 1 }],
+          },
+        ],
       });
       const result = parseChartModel(input);
 
@@ -188,7 +194,7 @@ describe('AG-3: ChartModel Validation', () => {
       // JSON.parse creates real own-property __proto__ keys,
       // which is the actual attack vector (API responses, postMessage)
       const malicious = JSON.parse(
-        '{"title":"Evil","series":[{"points":[{"x":"1","y":1}],"__proto__":{"polluted":true}}]}'
+        '{"title":"Evil","series":[{"points":[{"x":"1","y":1}],"__proto__":{"polluted":true}}]}',
       );
 
       expect(() => parseChartModel(malicious)).toThrow(AuraGraphError);
@@ -197,10 +203,12 @@ describe('AG-3: ChartModel Validation', () => {
     it('rejects payload with constructor key in nested data', () => {
       const malicious = {
         title: 'Normal',
-        series: [{
-          points: [{ x: '1', y: 1 }],
-          constructor: { prototype: { polluted: true } },
-        }],
+        series: [
+          {
+            points: [{ x: '1', y: 1 }],
+            constructor: { prototype: { polluted: true } },
+          },
+        ],
       };
 
       expect(() => parseChartModel(malicious)).toThrow(AuraGraphError);
@@ -303,14 +311,16 @@ describe('AG-3: ChartModel Validation', () => {
   describe('X-sorting', () => {
     it('sorts numeric x values ascending', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Unsorted',
-          points: [
-            { x: 30, y: 1 },
-            { x: 10, y: 2 },
-            { x: 20, y: 3 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Unsorted',
+            points: [
+              { x: 30, y: 1 },
+              { x: 10, y: 2 },
+              { x: 20, y: 3 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
       const points = result.model.series[0]!.points;
@@ -323,14 +333,16 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('preserves y values after sorting', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Test',
-          points: [
-            { x: 30, y: 100 },
-            { x: 10, y: 200 },
-            { x: 20, y: 300 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Test',
+            points: [
+              { x: 30, y: 100 },
+              { x: 10, y: 200 },
+              { x: 20, y: 300 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
       const points = result.model.series[0]!.points;
@@ -343,14 +355,16 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('does not sort category x values', () => {
       const input = minimalInput({
-        series: [{
-          name: 'Categories',
-          points: [
-            { x: 'Mar', y: 1 },
-            { x: 'Jan', y: 2 },
-            { x: 'Feb', y: 3 },
-          ],
-        }],
+        series: [
+          {
+            name: 'Categories',
+            points: [
+              { x: 'Mar', y: 1 },
+              { x: 'Jan', y: 2 },
+              { x: 'Feb', y: 3 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
       const points = result.model.series[0]!.points;
@@ -398,10 +412,12 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('sanitizes script tags in series names', () => {
       const input = minimalInput({
-        series: [{
-          name: '<script>alert("xss")</script>Revenue',
-          points: [{ x: '1', y: 1 }],
-        }],
+        series: [
+          {
+            name: '<script>alert("xss")</script>Revenue',
+            points: [{ x: '1', y: 1 }],
+          },
+        ],
       });
       const result = parseChartModel(input);
 
@@ -423,13 +439,15 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('handles all-null y values (valid: all gaps)', () => {
       const input = minimalInput({
-        series: [{
-          points: [
-            { x: 'A', y: null },
-            { x: 'B', y: null },
-            { x: 'C', y: null },
-          ],
-        }],
+        series: [
+          {
+            points: [
+              { x: 'A', y: null },
+              { x: 'B', y: null },
+              { x: 'C', y: null },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
 
@@ -439,13 +457,15 @@ describe('AG-3: ChartModel Validation', () => {
 
     it('handles constant series (y_min == y_max)', () => {
       const input = minimalInput({
-        series: [{
-          points: [
-            { x: 'A', y: 50 },
-            { x: 'B', y: 50 },
-            { x: 'C', y: 50 },
-          ],
-        }],
+        series: [
+          {
+            points: [
+              { x: 'A', y: 50 },
+              { x: 'B', y: 50 },
+              { x: 'C', y: 50 },
+            ],
+          },
+        ],
       });
       const result = parseChartModel(input);
 

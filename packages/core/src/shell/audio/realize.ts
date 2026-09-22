@@ -25,7 +25,7 @@ export function realizeEvent(
   ctx: BaseAudioContext,
   bus: AudioBus,
   event: AudioEvent,
-  baseAudioTime: number
+  baseAudioTime: number,
 ): RealizedEventHandle {
   const startTime = baseAudioTime + event.startMs / 1000;
   const durationSec = event.durationMs / 1000;

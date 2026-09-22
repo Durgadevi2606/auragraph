@@ -5,14 +5,7 @@
  */
 
 import type { ScaleMode, ScaleType } from '../model/types';
-import {
-  A4_FREQUENCY,
-  A4_MIDI,
-  FREQ_C3,
-  MIDI_C3,
-  MIDI_C6,
-  SCALE_INTERVALS,
-} from './constants';
+import { A4_FREQUENCY, A4_MIDI, FREQ_C3, MIDI_C3, MIDI_C6, SCALE_INTERVALS } from './constants';
 
 export interface ValueToMidiOptions {
   readonly scaleType?: ScaleType;
@@ -36,7 +29,7 @@ export function normalizeValue(
   value: number,
   yMin: number,
   yMax: number,
-  scaleMode: ScaleMode = 'linear'
+  scaleMode: ScaleMode = 'linear',
 ): number {
   if (!Number.isFinite(value) || !Number.isFinite(yMin) || !Number.isFinite(yMax)) {
     return 0.5;
@@ -84,7 +77,7 @@ export function generateScaleNotes(
   scaleType: ScaleType,
   rootMidi: number = MIDI_C3,
   minMidi: number = MIDI_C3,
-  maxMidi: number = MIDI_C6
+  maxMidi: number = MIDI_C6,
 ): readonly number[] {
   const cacheKey = `${scaleType}:${rootMidi}:${minMidi}:${maxMidi}`;
   const cached = scaleNotesCache.get(cacheKey);
@@ -129,7 +122,7 @@ export function snapToScale(
     rootMidi?: number;
     minMidi?: number;
     maxMidi?: number;
-  }
+  },
 ): number {
   const rootMidi = options?.rootMidi ?? MIDI_C3;
   const minMidi = options?.minMidi ?? MIDI_C3;
@@ -198,7 +191,7 @@ export function valueToMidi(
   value: number,
   yMin: number,
   yMax: number,
-  options?: ValueToMidiOptions
+  options?: ValueToMidiOptions,
 ): number {
   const minMidi = options?.minMidi ?? MIDI_C3;
   const maxMidi = options?.maxMidi ?? MIDI_C6;

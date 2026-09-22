@@ -88,12 +88,7 @@ describe('AG-5: Mapping Domain Math', () => {
       // Octave 1: 60, 62, 64, 67, 69
       // Octave 2: 72, 74, 76, 79, 81
       // Octave 3 root: 84
-      expect(notes).toEqual([
-        48, 50, 52, 55, 57,
-        60, 62, 64, 67, 69,
-        72, 74, 76, 79, 81,
-        84,
-      ]);
+      expect(notes).toEqual([48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]);
     });
 
     it('generates 22 notes for diatonic scale over 3 octaves (C3 to C6)', () => {
@@ -191,7 +186,7 @@ describe('AG-5: Mapping Domain Math', () => {
     });
 
     it('converts C6 (84) to ~1046.50 Hz', () => {
-      expect(midiToFrequency(MIDI_C6)).toBeCloseTo(1046.50, 1);
+      expect(midiToFrequency(MIDI_C6)).toBeCloseTo(1046.5, 1);
     });
 
     it('preserves octave ratio of 2:1', () => {
@@ -373,9 +368,9 @@ describe('AG-5: Mapping Domain Math', () => {
             } else {
               expect(midi1).toBe(midi2);
             }
-          }
+          },
         ),
-        { numRuns: 1000 }
+        { numRuns: 1000 },
       );
     });
 
@@ -392,22 +387,16 @@ describe('AG-5: Mapping Domain Math', () => {
             const midi = valueToMidi(v, yMin, yMax, { scaleType: scale });
             expect(midi).toBeGreaterThanOrEqual(MIDI_C3);
             expect(midi).toBeLessThanOrEqual(MIDI_C6);
-          }
+          },
         ),
-        { numRuns: 500 }
+        { numRuns: 500 },
       );
     });
 
     it('Scale membership: ∀ v ⟹ snapToScale(v) ∈ selectedScale', () => {
-      const pentatonicNotes = new Set(
-        generateScaleNotes('pentatonic', MIDI_C3, MIDI_C3, MIDI_C6)
-      );
-      const diatonicNotes = new Set(
-        generateScaleNotes('diatonic', MIDI_C3, MIDI_C3, MIDI_C6)
-      );
-      const chromaticNotes = new Set(
-        generateScaleNotes('chromatic', MIDI_C3, MIDI_C3, MIDI_C6)
-      );
+      const pentatonicNotes = new Set(generateScaleNotes('pentatonic', MIDI_C3, MIDI_C3, MIDI_C6));
+      const diatonicNotes = new Set(generateScaleNotes('diatonic', MIDI_C3, MIDI_C3, MIDI_C6));
+      const chromaticNotes = new Set(generateScaleNotes('chromatic', MIDI_C3, MIDI_C3, MIDI_C6));
 
       fc.assert(
         fc.property(
@@ -422,28 +411,25 @@ describe('AG-5: Mapping Domain Math', () => {
             } else {
               expect(chromaticNotes.has(snapped)).toBe(true);
             }
-          }
+          },
         ),
-        { numRuns: 500 }
+        { numRuns: 500 },
       );
     });
 
     it('Pan monotonicity and bounds: ∀ i < j ⟹ pan(i) <= pan(j) and pan ∈ [-0.9, 0.9]', () => {
       fc.assert(
-        fc.property(
-          fc.integer({ min: 2, max: 200 }),
-          (totalPoints) => {
-            let prevPan = -1.0;
-            for (let i = 0; i < totalPoints; i++) {
-              const pan = indexToPan(i, totalPoints);
-              expect(pan).toBeGreaterThanOrEqual(PAN_MIN);
-              expect(pan).toBeLessThanOrEqual(PAN_MAX);
-              expect(pan).toBeGreaterThanOrEqual(prevPan);
-              prevPan = pan;
-            }
+        fc.property(fc.integer({ min: 2, max: 200 }), (totalPoints) => {
+          let prevPan = -1.0;
+          for (let i = 0; i < totalPoints; i++) {
+            const pan = indexToPan(i, totalPoints);
+            expect(pan).toBeGreaterThanOrEqual(PAN_MIN);
+            expect(pan).toBeLessThanOrEqual(PAN_MAX);
+            expect(pan).toBeGreaterThanOrEqual(prevPan);
+            prevPan = pan;
           }
-        ),
-        { numRuns: 100 }
+        }),
+        { numRuns: 100 },
       );
     });
 
@@ -463,23 +449,20 @@ describe('AG-5: Mapping Domain Math', () => {
             const f1 = midiToFrequency(r1);
             const f2 = midiToFrequency(r2);
             expect(f1).toBe(f2);
-          }
+          },
         ),
-        { numRuns: 300 }
+        { numRuns: 300 },
       );
     });
 
     it('Null and safety: frequency is always a finite positive number', () => {
       fc.assert(
-        fc.property(
-          fc.double(),
-          (midi) => {
-            const freq = midiToFrequency(midi);
-            expect(Number.isFinite(freq)).toBe(true);
-            expect(freq).toBeGreaterThan(0);
-          }
-        ),
-        { numRuns: 300 }
+        fc.property(fc.double(), (midi) => {
+          const freq = midiToFrequency(midi);
+          expect(Number.isFinite(freq)).toBe(true);
+          expect(freq).toBeGreaterThan(0);
+        }),
+        { numRuns: 300 },
       );
     });
 
@@ -494,9 +477,9 @@ describe('AG-5: Mapping Domain Math', () => {
             // Allow slight rounding tolerance (±10ms) from Math.round
             expect(unscaledTotal).toBeGreaterThanOrEqual(2790);
             expect(unscaledTotal).toBeLessThanOrEqual(12010);
-          }
+          },
         ),
-        { numRuns: 500 }
+        { numRuns: 500 },
       );
     });
   });

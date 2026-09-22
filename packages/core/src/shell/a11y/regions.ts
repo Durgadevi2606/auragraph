@@ -20,11 +20,7 @@ export class LiveRegionController {
   private pendingPoliteMessage: string | null = null;
   private lastPoliteTime = 0;
 
-  constructor(
-    politeEl: HTMLElement,
-    assertiveEl: HTMLElement,
-    options?: LiveRegionOptions
-  ) {
+  constructor(politeEl: HTMLElement, assertiveEl: HTMLElement, options?: LiveRegionOptions) {
     this.politeEl = politeEl;
     this.assertiveEl = assertiveEl;
     this.debounceMs = options?.debounceMs ?? 120;

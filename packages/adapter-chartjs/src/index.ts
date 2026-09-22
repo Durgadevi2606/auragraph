@@ -65,8 +65,7 @@ function getChartInstance(el: HTMLElement): ChartJsLike | null {
   // 2. Global Chart.getChart(el) in Chart.js v3/v4
   if (typeof window !== 'undefined') {
     const globalChart = (window as unknown as Record<string, unknown>)['Chart'] as
-      | { getChart?: (target: HTMLElement) => ChartJsLike }
-      | undefined;
+      { getChart?: (target: HTMLElement) => ChartJsLike } | undefined;
     if (globalChart && typeof globalChart.getChart === 'function') {
       try {
         const inst = globalChart.getChart(el);
@@ -177,7 +176,12 @@ export const chartjsAdapter: DataSourceAdapter = {
             points.push({ x: xVal, y: yVal });
           } else if (typeof val === 'object' && val !== null) {
             const obj = val as Record<string, unknown>;
-            const xVal = obj['x'] != null ? (obj['x'] as string | number) : (globalLabels[p] != null ? String(globalLabels[p]) : p);
+            const xVal =
+              obj['x'] != null
+                ? (obj['x'] as string | number)
+                : globalLabels[p] != null
+                  ? String(globalLabels[p])
+                  : p;
             const rawY = obj['y'];
             const yVal = typeof rawY === 'number' && Number.isFinite(rawY) ? rawY : null;
             points.push({ x: xVal, y: yVal });

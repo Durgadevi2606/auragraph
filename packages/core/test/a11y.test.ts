@@ -90,7 +90,7 @@ describe('Accessibility Shell (AG-15..AG-18)', () => {
 
       expect(handle.chartElement.getAttribute('role')).toBe('application');
       expect(handle.chartElement.getAttribute('aria-roledescription')).toBe(
-        'interactive sonified chart'
+        'interactive sonified chart',
       );
       expect(handle.chartElement.getAttribute('aria-label')).toBe('Revenue Trends, sonified chart');
       expect(handle.chartElement.tabIndex).toBe(0);

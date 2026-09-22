@@ -5,11 +5,7 @@
  */
 
 import type { VoiceId } from '../model/types';
-import {
-  SOLO_REGISTER,
-  VOICE_CONCURRENT_REGISTERS,
-  type VoiceRegister,
-} from './constants';
+import { SOLO_REGISTER, VOICE_CONCURRENT_REGISTERS, type VoiceRegister } from './constants';
 
 /**
  * Returns the active MIDI pitch register for a given voice.
@@ -21,10 +17,7 @@ import {
  * @param voiceId Voice identifier
  * @param isConcurrent Whether multi-series concurrent playback is active
  */
-export function getVoiceRegister(
-  voiceId: VoiceId,
-  isConcurrent: boolean = false
-): VoiceRegister {
+export function getVoiceRegister(voiceId: VoiceId, isConcurrent: boolean = false): VoiceRegister {
   if (!isConcurrent) {
     return SOLO_REGISTER;
   }

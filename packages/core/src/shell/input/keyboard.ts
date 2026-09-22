@@ -48,7 +48,7 @@ function isTextInputFocused(target: EventTarget | null): boolean {
  */
 export function bindKeyboardController(
   container: HTMLElement,
-  actions: KeyboardActions
+  actions: KeyboardActions,
 ): () => void {
   const handler = (event: KeyboardEvent): void => {
     // 1. Conflict rule: Only handle if target is inside the container

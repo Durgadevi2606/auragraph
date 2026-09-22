@@ -67,7 +67,7 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
             title: '', // Empty title fails validation
             series: [],
           } as unknown as ChartModelInput,
-        })
+        }),
       ).toThrowError(AuraGraphError);
     });
 
@@ -88,9 +88,7 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
       // Verify accessible DOM tree mounted
       const appWidget = container.querySelector('[role="application"]');
       expect(appWidget).not.toBeNull();
-      expect(appWidget?.getAttribute('aria-roledescription')).toBe(
-        'interactive sonified chart'
-      );
+      expect(appWidget?.getAttribute('aria-roledescription')).toBe('interactive sonified chart');
     });
   });
 

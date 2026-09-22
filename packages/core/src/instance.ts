@@ -23,6 +23,11 @@ import type {
   AudioEvent,
 } from './domain/model/types.js';
 import { DEFAULT_PREFERENCES } from './domain/model/types.js';
+import {
+  loadStoredPreferences,
+  saveStoredPreferences,
+  storedToPreferences,
+} from './shell/prefs/index.js';
 import { parseChartModel } from './domain/model/validate.js';
 import { analyzeModel } from './domain/analysis/index.js';
 import { buildPlan } from './domain/planner/plan.js';
@@ -43,11 +48,7 @@ import {
   type CursorState,
   type TierMachineState,
 } from './domain/fsm/index.js';
-import {
-  mountA11yTree,
-  toggleAccessibleTable,
-  type A11yTreeHandle,
-} from './shell/a11y/index.js';
+import { mountA11yTree, toggleAccessibleTable, type A11yTreeHandle } from './shell/a11y/index.js';
 import { bindKeyboardController } from './shell/input/index.js';
 import {
   AudioBus,
@@ -62,25 +63,31 @@ import { globalAdapterRegistry, type DataSourceAdapter } from './adapter.js';
 export interface AttachOptions {
   data?: ChartModelInput | undefined;
   adapter?: string | undefined;
-  audio?: {
-    volume?: number | undefined;
-    speed?: number | undefined;
-    scale?: 'pentatonic' | 'diatonic' | 'chromatic' | undefined;
-    referenceDrone?: boolean | undefined;
-    monoSafe?: boolean | undefined;
-    calmMode?: boolean | undefined;
-  } | undefined;
-  speech?: {
-    mode?: 'auto' | 'screen-reader' | 'standalone' | undefined;
-    verbosity?: 'terse' | 'normal' | 'verbose' | undefined;
-    locale?: string | undefined;
-    announceAnchors?: boolean | undefined;
-  } | undefined;
-  ui?: {
-    controls?: boolean | undefined;
-    container?: HTMLElement | undefined;
-    theme?: 'auto' | 'light' | 'dark' | undefined;
-  } | undefined;
+  audio?:
+    | {
+        volume?: number | undefined;
+        speed?: number | undefined;
+        scale?: 'pentatonic' | 'diatonic' | 'chromatic' | undefined;
+        referenceDrone?: boolean | undefined;
+        monoSafe?: boolean | undefined;
+        calmMode?: boolean | undefined;
+      }
+    | undefined;
+  speech?:
+    | {
+        mode?: 'auto' | 'screen-reader' | 'standalone' | undefined;
+        verbosity?: 'terse' | 'normal' | 'verbose' | undefined;
+        locale?: string | undefined;
+        announceAnchors?: boolean | undefined;
+      }
+    | undefined;
+  ui?:
+    | {
+        controls?: boolean | undefined;
+        container?: HTMLElement | undefined;
+        theme?: 'auto' | 'light' | 'dark' | undefined;
+      }
+    | undefined;
   remote?: unknown | undefined;
   onReady?: ((e: ReadyEvent) => void) | undefined;
   onError?: ((e: AuraGraphError) => void) | undefined;
@@ -150,27 +157,48 @@ export class AuraGraphInstance {
     this.targetEl = targetEl;
     this.options = options ?? {};
 
-    // 1. Resolve Preferences
+    // 1. Resolve Preferences (User options > Stored preferences > Default preferences)
+    const stored = loadStoredPreferences();
+    const storedDomainPrefs = storedToPreferences(stored);
     this.prefs = {
       audio: {
-        volume: this.options.audio?.volume ?? DEFAULT_PREFERENCES.audio.volume,
-        speed: this.options.audio?.speed ?? DEFAULT_PREFERENCES.audio.speed,
-        scale: this.options.audio?.scale ?? DEFAULT_PREFERENCES.audio.scale,
+        volume:
+          this.options.audio?.volume ??
+          storedDomainPrefs.audio.volume ??
+          DEFAULT_PREFERENCES.audio.volume,
+        speed:
+          this.options.audio?.speed ??
+          storedDomainPrefs.audio.speed ??
+          DEFAULT_PREFERENCES.audio.speed,
+        scale:
+          this.options.audio?.scale ??
+          storedDomainPrefs.audio.scale ??
+          DEFAULT_PREFERENCES.audio.scale,
         referenceDrone:
           this.options.audio?.referenceDrone ??
+          storedDomainPrefs.audio.referenceDrone ??
           DEFAULT_PREFERENCES.audio.referenceDrone,
         monoSafe:
-          this.options.audio?.monoSafe ?? DEFAULT_PREFERENCES.audio.monoSafe,
+          this.options.audio?.monoSafe ??
+          storedDomainPrefs.audio.monoSafe ??
+          DEFAULT_PREFERENCES.audio.monoSafe,
         calmMode:
-          this.options.audio?.calmMode ?? DEFAULT_PREFERENCES.audio.calmMode,
+          this.options.audio?.calmMode ??
+          storedDomainPrefs.audio.calmMode ??
+          DEFAULT_PREFERENCES.audio.calmMode,
       },
       speech: {
-        mode: this.options.speech?.mode ?? DEFAULT_PREFERENCES.speech.mode,
+        mode:
+          this.options.speech?.mode ??
+          storedDomainPrefs.speech.mode ??
+          DEFAULT_PREFERENCES.speech.mode,
         verbosity:
           this.options.speech?.verbosity ??
+          storedDomainPrefs.speech.verbosity ??
           DEFAULT_PREFERENCES.speech.verbosity,
         announceAnchors:
           this.options.speech?.announceAnchors ??
+          storedDomainPrefs.speech.announceAnchors ??
           DEFAULT_PREFERENCES.speech.announceAnchors,
       },
     };
@@ -186,7 +214,7 @@ export class AuraGraphInstance {
     // 4. Mount A11y DOM tree
     const mountTarget =
       this.targetEl.tagName?.toUpperCase() === 'CANVAS'
-        ? (this.targetEl.parentElement || this.targetEl)
+        ? this.targetEl.parentElement || this.targetEl
         : this.targetEl;
     this.a11yTree = mountA11yTree(mountTarget, this._model, this.analysis, {
       id: this.id,
@@ -225,6 +253,62 @@ export class AuraGraphInstance {
 
   get status(): InstanceStatus {
     return this._status;
+  }
+
+  get preferences(): Readonly<Preferences> {
+    return this.prefs;
+  }
+
+  get cursorState(): Readonly<CursorState> {
+    return this.cursor;
+  }
+
+  get tier(): Tier {
+    return this.tierState.currentTier;
+  }
+
+  get a11y(): Readonly<A11yTreeHandle> {
+    return this.a11yTree;
+  }
+
+  get target(): HTMLElement {
+    return this.targetEl;
+  }
+
+  updatePreferences(updates: {
+    audio?: Partial<Preferences['audio']>;
+    speech?: Partial<Preferences['speech']>;
+  }): void {
+    this.prefs = {
+      audio: {
+        ...this.prefs.audio,
+        ...(updates.audio ?? {}),
+      },
+      speech: {
+        ...this.prefs.speech,
+        ...(updates.speech ?? {}),
+      },
+    };
+
+    if (updates.audio?.volume != null && this.bus) {
+      this.bus.setMasterVolume(this.prefs.audio.volume);
+    }
+
+    saveStoredPreferences({
+      audio: {
+        volume: this.prefs.audio.volume,
+        speed: this.prefs.audio.speed,
+        scale: this.prefs.audio.scale,
+        drone: this.prefs.audio.referenceDrone,
+        monoSafe: this.prefs.audio.monoSafe,
+        calmMode: this.prefs.audio.calmMode,
+      },
+      speech: {
+        mode: this.prefs.speech.mode,
+        verbosity: this.prefs.speech.verbosity,
+        announceAnchors: this.prefs.speech.announceAnchors,
+      },
+    });
   }
 
   // ── Playback API ──
@@ -422,7 +506,9 @@ export class AuraGraphInstance {
     if (this.cursor.seriesIndex !== prevSeries) {
       const s = this._model.series[this.cursor.seriesIndex];
       if (s) {
-        this.a11yTree.regions.announcePolite(`Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`);
+        this.a11yTree.regions.announcePolite(
+          `Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`,
+        );
       }
       this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
     }
@@ -435,7 +521,9 @@ export class AuraGraphInstance {
     if (this.cursor.seriesIndex !== prevSeries) {
       const s = this._model.series[this.cursor.seriesIndex];
       if (s) {
-        this.a11yTree.regions.announcePolite(`Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`);
+        this.a11yTree.regions.announcePolite(
+          `Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`,
+        );
       }
       this.focusPoint(this.cursor.seriesIndex, this.cursor.pointIndex);
     }
@@ -445,7 +533,7 @@ export class AuraGraphInstance {
     const currIdx = this.cursor.pointIndex;
     const s = this._model.series[this.cursor.seriesIndex];
     const lm = this.analysis.landmarks.find(
-      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex > currIdx
+      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex > currIdx,
     );
     if (lm) {
       this.focusPoint(this.cursor.seriesIndex, lm.pointIndex);
@@ -458,7 +546,7 @@ export class AuraGraphInstance {
     const currIdx = this.cursor.pointIndex;
     const s = this._model.series[this.cursor.seriesIndex];
     const lms = this.analysis.landmarks.filter(
-      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex < currIdx
+      (l) => (s ? l.seriesId === s.id : false) && l.pointIndex < currIdx,
     );
     const lm = lms[lms.length - 1];
     if (lm) {
@@ -505,7 +593,9 @@ export class AuraGraphInstance {
     const maxPoints = Math.max(...this._model.series.map((s) => s.points.length), 0);
     for (let p = 0; p < maxPoints; p++) {
       const firstSeriesPoint = this._model.series[0]?.points[p];
-      const xVal = firstSeriesPoint ? `"${String(firstSeriesPoint.x).replace(/"/g, '""')}"` : `"${p}"`;
+      const xVal = firstSeriesPoint
+        ? `"${String(firstSeriesPoint.x).replace(/"/g, '""')}"`
+        : `"${p}"`;
       const rowVals: string[] = [xVal];
 
       for (let s = 0; s < this._model.series.length; s++) {
@@ -540,8 +630,22 @@ export class AuraGraphInstance {
 
   setOptions(newOpts: Partial<AttachOptions>): void {
     this.options = { ...this.options, ...newOpts };
-    if (newOpts.audio?.volume != null && this.bus) {
-      this.bus.setMasterVolume(newOpts.audio.volume);
+    if (newOpts.audio?.volume != null) {
+      this.prefs = {
+        ...this.prefs,
+        audio: { ...this.prefs.audio, volume: newOpts.audio.volume },
+      };
+      if (this.bus) {
+        this.bus.setMasterVolume(newOpts.audio.volume);
+      }
+      saveStoredPreferences({ audio: { volume: newOpts.audio.volume } });
+    }
+    if (newOpts.audio?.speed != null) {
+      this.prefs = {
+        ...this.prefs,
+        audio: { ...this.prefs.audio, speed: newOpts.audio.speed },
+      };
+      saveStoredPreferences({ audio: { speed: newOpts.audio.speed } });
     }
   }
 
@@ -598,7 +702,7 @@ export class AuraGraphInstance {
     if (!adapter) {
       throw new AuraGraphError(
         ErrorCode.NO_ADAPTER,
-        'No registered adapter could read this chart. Pass options.data explicitly.'
+        'No registered adapter could read this chart. Pass options.data explicitly.',
       );
     }
 
@@ -607,7 +711,7 @@ export class AuraGraphInstance {
       // Async extract or null
       throw new AuraGraphError(
         ErrorCode.NO_ADAPTER,
-        'Chart data could not be extracted synchronously from target element.'
+        'Chart data could not be extracted synchronously from target element.',
       );
     }
 
@@ -637,7 +741,7 @@ export class AuraGraphInstance {
     this.a11yTree.unmount();
     const mountTarget =
       this.targetEl.tagName?.toUpperCase() === 'CANVAS'
-        ? (this.targetEl.parentElement || this.targetEl)
+        ? this.targetEl.parentElement || this.targetEl
         : this.targetEl;
     this.a11yTree = mountA11yTree(mountTarget, this._model, this.analysis, {
       id: this.id,
@@ -653,8 +757,7 @@ export class AuraGraphInstance {
       const AudioCtx =
         typeof window !== 'undefined'
           ? window.AudioContext ||
-            (window as unknown as { webkitAudioContext?: typeof AudioContext })
-              .webkitAudioContext
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
           : undefined;
       if (AudioCtx) {
         try {
@@ -679,9 +782,7 @@ export class AuraGraphInstance {
       if (!this.audioCtx || !this.bus) return;
 
       const plan = buildPlan(this._model, 3, this.prefs);
-      const pointEvent = plan.events.find(
-        (e) => e.sourcePointIndex === pointIndex
-      );
+      const pointEvent = plan.events.find((e) => e.sourcePointIndex === pointIndex);
 
       if (pointEvent) {
         realizeEvent(this.audioCtx, this.bus, pointEvent, this.audioCtx.currentTime);
@@ -695,7 +796,7 @@ export class AuraGraphInstance {
     const s = this._model.series[seriesIndex];
     if (!s) return undefined;
     return this.analysis.landmarks.find(
-      (lm) => lm.seriesId === s.id && lm.pointIndex === pointIndex
+      (lm) => lm.seriesId === s.id && lm.pointIndex === pointIndex,
     );
   }
 
@@ -727,7 +828,7 @@ export class AuraGraphInstance {
         ? err
         : new AuraGraphError(
             ErrorCode.INVALID_TARGET,
-            err instanceof Error ? err.message : String(err)
+            err instanceof Error ? err.message : String(err),
           );
     this._status = 'error';
     this.options.onError?.(auraErr);
@@ -762,38 +863,33 @@ export class AuraGraphInstance {
       onPlayDigest: () => void this.playDigest(),
       onSpeakContext: () => this.speakContext(),
       onToggleTable: () => {
-        toggleAccessibleTable(
-          this.a11yTree.tableElement,
-          this.a11yTree.chartElement
-        );
+        toggleAccessibleTable(this.a11yTree.tableElement, this.a11yTree.chartElement);
       },
       onDescribe: () => {
         const text = this.getTextSummary();
         this.a11yTree.regions.announcePolite(text);
       },
       onSpeedUp: () => {
-        const nextSpeed = Math.min(3.0, this.prefs.audio.speed + 0.25);
+        const nextSpeed = Math.min(3.0, Math.round((this.prefs.audio.speed + 0.25) * 100) / 100);
         this.prefs = {
           ...this.prefs,
           audio: { ...this.prefs.audio, speed: nextSpeed },
         };
-        this.a11yTree.regions.announcePolite(
-          `Speed ${nextSpeed.toFixed(2)}x`
-        );
+        saveStoredPreferences({ audio: { speed: nextSpeed } });
+        this.a11yTree.regions.announcePolite(`Speed ${nextSpeed.toFixed(2)}x`);
       },
       onSpeedDown: () => {
-        const nextSpeed = Math.max(0.5, this.prefs.audio.speed - 0.25);
+        const nextSpeed = Math.max(0.5, Math.round((this.prefs.audio.speed - 0.25) * 100) / 100);
         this.prefs = {
           ...this.prefs,
           audio: { ...this.prefs.audio, speed: nextSpeed },
         };
-        this.a11yTree.regions.announcePolite(
-          `Speed ${nextSpeed.toFixed(2)}x`
-        );
+        saveStoredPreferences({ audio: { speed: nextSpeed } });
+        this.a11yTree.regions.announcePolite(`Speed ${nextSpeed.toFixed(2)}x`);
       },
       onHelp: () => {
         this.a11yTree.regions.announcePolite(
-          'Keyboard shortcuts: Space for overview, arrows to explore, L for landmarks, T for table, Escape to exit.'
+          'Keyboard shortcuts: Space for overview, arrows to explore, L for landmarks, T for table, Escape to exit.',
         );
       },
     });
@@ -826,10 +922,7 @@ export class AuraGraph {
   /**
    * Attach AuraGraph engine to one chart element or CSS selector.
    */
-  static attach(
-    target: HTMLElement | string,
-    options?: AttachOptions
-  ): AuraGraphInstance {
+  static attach(target: HTMLElement | string, options?: AttachOptions): AuraGraphInstance {
     let el: HTMLElement | null = null;
     if (typeof target === 'string') {
       if (typeof document !== 'undefined') {
@@ -842,7 +935,7 @@ export class AuraGraph {
     if (!el) {
       throw new AuraGraphError(
         ErrorCode.INVALID_TARGET,
-        `Invalid attach target: element "${String(target)}" not found.`
+        `Invalid attach target: element "${String(target)}" not found.`,
       );
     }
 
@@ -859,10 +952,7 @@ export class AuraGraph {
   /**
    * Attach to all matching elements. Elements that fail extraction are skipped.
    */
-  static attachAll(
-    selector: string,
-    options?: AttachOptions
-  ): AuraGraphInstance[] {
+  static attachAll(selector: string, options?: AttachOptions): AuraGraphInstance[] {
     if (typeof document === 'undefined') return [];
     const elements = document.querySelectorAll<HTMLElement>(selector);
     const instances: AuraGraphInstance[] = [];

@@ -78,9 +78,7 @@ export const DIATONIC_INTERVALS: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
  * 12 pitch classes per octave.
  * Over 3 octaves (C3 to C6 inclusive): 12 * 3 + 1 = 37 steps.
  */
-export const CHROMATIC_INTERVALS: readonly number[] = [
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
-];
+export const CHROMATIC_INTERVALS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 export const SCALE_INTERVALS: Record<ScaleType, readonly number[]> = {
   pentatonic: PENTATONIC_INTERVALS,
@@ -99,7 +97,7 @@ export const VOICE_CONCURRENT_REGISTERS: Record<VoiceId, VoiceRegister> = {
   'crystal-bell': { minMidi: 48, maxMidi: 84 }, // C3–C6
   'hollow-woodblock': { minMidi: 48, maxMidi: 84 }, // C3–C6
   'acoustic-bass': { minMidi: 36, maxMidi: 72 }, // C2–C5 (-12 st)
-  'reed': { minMidi: 60, maxMidi: 84 }, // C4–C6 (+12 st)
+  reed: { minMidi: 60, maxMidi: 84 }, // C4–C6 (+12 st)
   'glass-pad': { minMidi: 48, maxMidi: 84 }, // C3–C6
   'plucked-string': { minMidi: 48, maxMidi: 84 }, // C3–C6
 };

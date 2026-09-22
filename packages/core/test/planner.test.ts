@@ -4,10 +4,7 @@ import type { ChartModel, DataPoint } from '../src/domain/model/types';
 import { DEFAULT_PREFERENCES } from '../src/domain/model/types';
 import { buildPlan } from '../src/domain/planner';
 
-function createTestModel(
-  values: readonly (number | null)[],
-  title = 'Test Chart'
-): ChartModel {
+function createTestModel(values: readonly (number | null)[], title = 'Test Chart'): ChartModel {
   const points: DataPoint[] = values.map((y, index) => ({
     index,
     x: `2025-${String(index + 1).padStart(2, '0')}`,
@@ -68,9 +65,7 @@ describe('AG-8: Sonification Plan Builder', () => {
       expect(plan.events.length).toBe(6);
 
       for (let i = 1; i < plan.events.length; i++) {
-        expect(plan.events[i]!.startMs).toBeGreaterThanOrEqual(
-          plan.events[i - 1]!.startMs
-        );
+        expect(plan.events[i]!.startMs).toBeGreaterThanOrEqual(plan.events[i - 1]!.startMs);
       }
     });
 
@@ -224,7 +219,7 @@ describe('AG-8: Sonification Plan Builder', () => {
             const plan = buildPlan(model, 1, DEFAULT_PREFERENCES);
 
             const pitchedEvents = plan.events.filter(
-              (e) => e.sourcePointIndex !== null && e.frequency !== null
+              (e) => e.sourcePointIndex !== null && e.frequency !== null,
             );
 
             // Check all pairs: if v_i > v_j, freq_i >= freq_j
@@ -242,9 +237,9 @@ describe('AG-8: Sonification Plan Builder', () => {
                 }
               }
             }
-          }
+          },
         ),
-        { numRuns: 150 }
+        { numRuns: 150 },
       );
     });
   });

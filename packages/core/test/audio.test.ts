@@ -103,7 +103,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
             gain: 0.8,
             pan: -0.5,
             chirpSemitones: 2,
-          }
+          },
         );
 
         expect(handle).toBeDefined();
@@ -124,19 +124,17 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
           startTime: 1.0,
           durationSec: 0.3,
           frequency: 523.25,
-        }
+        },
       );
 
       // Find the envelope gain node
       const gainNodes = mockCtx.createdNodes.filter(
-        (n): n is MockGainNode => n instanceof MockGainNode
+        (n): n is MockGainNode => n instanceof MockGainNode,
       );
       expect(gainNodes.length).toBeGreaterThan(0);
 
       const env = gainNodes[0]!;
-      const rampCall = env.gain.calls.find(
-        (c) => c.method === 'exponentialRampToValueAtTime'
-      );
+      const rampCall = env.gain.calls.find((c) => c.method === 'exponentialRampToValueAtTime');
       expect(rampCall).toBeDefined();
 
       // Ramp should reach peak at startTime + attack >= 1.0 + 0.008s
@@ -157,16 +155,16 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
           durationSec: 0.2,
           frequency: 440,
           chirpSemitones: 3, // +3 semitones upward glide
-        }
+        },
       );
 
       const oscNodes = mockCtx.createdNodes.filter(
-        (n): n is MockOscillatorNode => n instanceof MockOscillatorNode
+        (n): n is MockOscillatorNode => n instanceof MockOscillatorNode,
       );
       const carrier = oscNodes[0]!;
 
       const glideCall = carrier.frequency.calls.find(
-        (c) => c.method === 'exponentialRampToValueAtTime'
+        (c) => c.method === 'exponentialRampToValueAtTime',
       );
       expect(glideCall).toBeDefined();
 
@@ -201,7 +199,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
           {
             startTime: 1.0,
             pan: 0.5,
-          }
+          },
         );
 
         expect(handle).toBeDefined();
@@ -209,7 +207,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
         // Earcon start is offset by +15 ms (t = 1.015s)
         // Check that any created node started at >= 1.015
         const osc = mockCtx.createdNodes.find(
-          (n): n is MockOscillatorNode => n instanceof MockOscillatorNode
+          (n): n is MockOscillatorNode => n instanceof MockOscillatorNode,
         );
         if (osc && osc.startedAt !== null) {
           expect(osc.startedAt).toBeGreaterThanOrEqual(1.015);
@@ -225,13 +223,11 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
         mockCtx as unknown as BaseAudioContext,
         bus.nodes.earconInput as unknown as AudioNode,
         'noise-hiss',
-        { startTime: 0 }
+        { startTime: 0 },
       );
 
       // Verify no OscillatorNode was created for missing data
-      const oscNodes = mockCtx.createdNodes.filter(
-        (n) => n instanceof MockOscillatorNode
-      );
+      const oscNodes = mockCtx.createdNodes.filter((n) => n instanceof MockOscillatorNode);
       expect(oscNodes).toHaveLength(0);
     });
   });
@@ -297,10 +293,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
 
     it('schedules events in lookahead window and notifies callbacks', () => {
       const bus = new AudioBus(mockCtx as unknown as BaseAudioContext);
-      const scheduler = new LookaheadScheduler(
-        mockCtx as unknown as BaseAudioContext,
-        bus
-      );
+      const scheduler = new LookaheadScheduler(mockCtx as unknown as BaseAudioContext, bus);
 
       const plan = makeSamplePlan();
       const scheduledEvents: AudioEvent[] = [];
@@ -320,10 +313,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
 
     it('pause and resume manages state cleanly', () => {
       const bus = new AudioBus(mockCtx as unknown as BaseAudioContext);
-      const scheduler = new LookaheadScheduler(
-        mockCtx as unknown as BaseAudioContext,
-        bus
-      );
+      const scheduler = new LookaheadScheduler(mockCtx as unknown as BaseAudioContext, bus);
 
       const plan = makeSamplePlan();
       scheduler.start(plan);
@@ -341,10 +331,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
 
     it('WCAG 1.4.2 stop requirement: stop executes and silences audio immediately (<= 100 ms)', () => {
       const bus = new AudioBus(mockCtx as unknown as BaseAudioContext);
-      const scheduler = new LookaheadScheduler(
-        mockCtx as unknown as BaseAudioContext,
-        bus
-      );
+      const scheduler = new LookaheadScheduler(mockCtx as unknown as BaseAudioContext, bus);
 
       const plan = makeSamplePlan();
       scheduler.start(plan);
@@ -374,12 +361,7 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
         sourcePointIndex: 5,
       };
 
-      const handle = realizeEvent(
-        mockCtx as unknown as BaseAudioContext,
-        bus,
-        event,
-        0
-      );
+      const handle = realizeEvent(mockCtx as unknown as BaseAudioContext, bus, event, 0);
       expect(handle).toBeDefined();
       expect(mockCtx.createdNodes.length).toBeGreaterThan(0);
     });

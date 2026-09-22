@@ -32,23 +32,17 @@ export interface OverviewTiming {
  * @param pointCount Number of data points in series (n)
  * @param speed Playback speed multiplier (default 1.0, allowed 0.5..3.0)
  */
-export function calculateOverviewTiming(
-  pointCount: number,
-  speed: number = 1.0
-): OverviewTiming {
+export function calculateOverviewTiming(pointCount: number, speed: number = 1.0): OverviewTiming {
   const n = Math.max(1, Number.isFinite(pointCount) ? Math.floor(pointCount) : 1);
   const validSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1.0;
 
   const idealSlot = OVERVIEW_BASE_SLOT_FACTOR / n;
   const slotMs = Math.round(
-    Math.max(OVERVIEW_MIN_SLOT_MS, Math.min(OVERVIEW_MAX_SLOT_MS, idealSlot))
+    Math.max(OVERVIEW_MIN_SLOT_MS, Math.min(OVERVIEW_MAX_SLOT_MS, idealSlot)),
   );
 
   const rawTotal = n * slotMs;
-  const clampedTotal = Math.max(
-    OVERVIEW_MIN_TOTAL_MS,
-    Math.min(OVERVIEW_MAX_TOTAL_MS, rawTotal)
-  );
+  const clampedTotal = Math.max(OVERVIEW_MIN_TOTAL_MS, Math.min(OVERVIEW_MAX_TOTAL_MS, rawTotal));
 
   const totalDurationMs = Math.round(clampedTotal / validSpeed);
 

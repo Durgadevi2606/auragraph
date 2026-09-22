@@ -33,7 +33,7 @@ export function playVoice(
   ctx: BaseAudioContext,
   destination: AudioNode,
   voiceId: VoiceId,
-  options: PlayVoiceOptions
+  options: PlayVoiceOptions,
 ): ActiveVoiceHandle {
   const { startTime, durationSec, frequency, chirpSemitones = 0 } = options;
   const rawGain = options.gain ?? 1.0;
@@ -52,31 +52,94 @@ export function playVoice(
 
   switch (voiceId) {
     case 'crystal-bell':
-      renderCrystalBell(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderCrystalBell(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     case 'hollow-woodblock':
-      renderHollowWoodblock(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderHollowWoodblock(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     case 'acoustic-bass':
-      renderAcousticBass(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderAcousticBass(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     case 'reed':
-      renderReed(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderReed(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     case 'glass-pad':
-      renderGlassPad(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderGlassPad(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     case 'plucked-string':
-      renderPluckedString(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderPluckedString(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
 
     default:
-      renderCrystalBell(ctx, voiceOut, startTime, durationSec, frequency, clampedGain, chirpSemitones, nodesToStop);
+      renderCrystalBell(
+        ctx,
+        voiceOut,
+        startTime,
+        durationSec,
+        frequency,
+        clampedGain,
+        chirpSemitones,
+        nodesToStop,
+      );
       break;
   }
 
@@ -107,7 +170,7 @@ function renderCrystalBell(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -157,7 +220,7 @@ function renderHollowWoodblock(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -198,7 +261,7 @@ function renderAcousticBass(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -245,7 +308,7 @@ function renderReed(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -286,7 +349,7 @@ function renderGlassPad(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -331,7 +394,7 @@ function renderPluckedString(
   f0: number,
   gain: number,
   chirp: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -358,12 +421,7 @@ function renderPluckedString(
   nodes.push(osc);
 }
 
-function applyPitchAndChirp(
-  param: AudioParam,
-  f0: number,
-  chirpSemitones: number,
-  t: number
-) {
+function applyPitchAndChirp(param: AudioParam, f0: number, chirpSemitones: number, t: number) {
   param.setValueAtTime(f0, t);
   if (chirpSemitones !== 0) {
     const targetFreq = f0 * Math.pow(2, chirpSemitones / 12);

@@ -13,7 +13,7 @@ import { LANDMARK_NAMES } from '../../domain/formatter/announce.js';
 export function buildAccessibleTable(
   model: ChartModel,
   analysis: Analysis,
-  tableId?: string
+  tableId?: string,
 ): HTMLTableElement {
   const table = document.createElement('table');
   table.className = 'ag-table';
@@ -54,7 +54,7 @@ export function buildAccessibleTable(
     const series = model.series[s];
     const th = document.createElement('th');
     th.scope = 'col';
-    th.textContent = series ? (series.name || `Series ${s + 1}`) : `Series ${s + 1}`;
+    th.textContent = series ? series.name || `Series ${s + 1}` : `Series ${s + 1}`;
     headerRow.appendChild(th);
   }
 
@@ -123,7 +123,7 @@ export function buildAccessibleTable(
  */
 export function toggleAccessibleTable(
   table: HTMLTableElement,
-  returnFocusEl?: HTMLElement | null
+  returnFocusEl?: HTMLElement | null,
 ): boolean {
   if (table.hidden) {
     table.hidden = false;

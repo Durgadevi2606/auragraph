@@ -25,7 +25,7 @@ export function createCursor(
   totalSeries: number,
   totalPoints: number,
   initialSeries: number = 0,
-  initialPoint: number = 0
+  initialPoint: number = 0,
 ): CursorState {
   const sCount = Math.max(1, totalSeries);
   const pCount = Math.max(1, totalPoints);
@@ -73,10 +73,7 @@ export function movePrev(cursor: CursorState): MoveResult {
 /**
  * Jumps forward by a percentage of the series (Shift + Right Arrow, default 10%).
  */
-export function jumpForward(
-  cursor: CursorState,
-  fraction: number = 0.1
-): MoveResult {
+export function jumpForward(cursor: CursorState, fraction: number = 0.1): MoveResult {
   const step = Math.max(1, Math.round(cursor.totalPoints * fraction));
   const targetIdx = Math.min(cursor.totalPoints - 1, cursor.pointIndex + step);
   const changed = targetIdx !== cursor.pointIndex;
@@ -92,10 +89,7 @@ export function jumpForward(
 /**
  * Jumps backward by a percentage of the series (Shift + Left Arrow, default 10%).
  */
-export function jumpBackward(
-  cursor: CursorState,
-  fraction: number = 0.1
-): MoveResult {
+export function jumpBackward(cursor: CursorState, fraction: number = 0.1): MoveResult {
   const step = Math.max(1, Math.round(cursor.totalPoints * fraction));
   const targetIdx = Math.max(0, cursor.pointIndex - step);
   const changed = targetIdx !== cursor.pointIndex;

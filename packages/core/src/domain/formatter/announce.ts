@@ -28,10 +28,10 @@ export const LANDMARK_NAMES: Record<LandmarkType, string> = {
   'global-min': 'trough',
   'local-max': 'local peak',
   'local-min': 'local trough',
-  'inflection': 'turning point',
+  inflection: 'turning point',
   'zero-cross': 'baseline crossing',
-  'outlier': 'outlier',
-  'gap': 'missing data',
+  outlier: 'outlier',
+  gap: 'missing data',
 };
 
 /**
@@ -43,16 +43,11 @@ export const LANDMARK_NAMES: Record<LandmarkType, string> = {
  * normal:  "{x}, {y} {unit}[, {landmark}]"        -> "March, 88.1 million, peak"
  * verbose: "{series}, {x}, {y} {unit}[, {landmark}], point {i} of {n}"
  */
-export function formatPointAnnouncement(
-  point: DataPoint,
-  options?: FormatPointOptions
-): string {
+export function formatPointAnnouncement(point: DataPoint, options?: FormatPointOptions): string {
   const verbosity = options?.verbosity ?? 'normal';
   const yStr = point.y !== null ? (point.yLabel ?? String(point.y)) : 'no data';
   const unitStr = options?.unit ? ` ${options.unit}` : '';
-  const landmarkStr = options?.landmark
-    ? `, ${LANDMARK_NAMES[options.landmark.type]}`
-    : '';
+  const landmarkStr = options?.landmark ? `, ${LANDMARK_NAMES[options.landmark.type]}` : '';
 
   if (verbosity === 'terse') {
     return yStr;
@@ -83,7 +78,7 @@ export function formatPointAnnouncement(
  */
 export function formatPreamble(
   model: ChartModel,
-  options?: { provenance?: Provenance; verbosity?: Verbosity }
+  options?: { provenance?: Provenance; verbosity?: Verbosity },
 ): string {
   const chartType = model.type;
   const nSeries = model.series.length;
@@ -119,18 +114,11 @@ export function formatPreamble(
   }
 
   const yRangeStr =
-    Number.isFinite(yMin) && Number.isFinite(yMax)
-      ? `${yMin} to ${yMax}`
-      : 'no data';
+    Number.isFinite(yMin) && Number.isFinite(yMax) ? `${yMin} to ${yMax}` : 'no data';
 
-  const granStr = model.xAxis.granularity
-    ? `, ${model.xAxis.granularity}`
-    : '';
+  const granStr = model.xAxis.granularity ? `, ${model.xAxis.granularity}` : '';
 
-  const gapClause =
-    totalGaps > 0
-      ? `${totalGaps} missing value${totalGaps > 1 ? 's' : ''}. `
-      : '';
+  const gapClause = totalGaps > 0 ? `${totalGaps} missing value${totalGaps > 1 ? 's' : ''}. ` : '';
 
   // Provenance clause (AG-REV-001 §S-3, AG-SDS-003 §4.1)
   let provClause = '';
@@ -160,7 +148,7 @@ export function formatPreamble(
 export function formatLandmarkTag(
   landmark: Landmark,
   point: DataPoint,
-  unit?: string | null
+  unit?: string | null,
 ): string {
   const name = capitalize(LANDMARK_NAMES[landmark.type]);
   const x = point.xLabel;

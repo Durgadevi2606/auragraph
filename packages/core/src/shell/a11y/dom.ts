@@ -74,7 +74,7 @@ export function mountA11yTree(
   hostContainer: HTMLElement,
   model: ChartModel,
   analysis: Analysis,
-  options?: A11yTreeOptions
+  options?: A11yTreeOptions,
 ): A11yTreeHandle {
   ensureSrOnlyStyles();
 

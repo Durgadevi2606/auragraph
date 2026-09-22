@@ -14,13 +14,7 @@
 
 // ── Chart types ──
 
-export type ChartType =
-  | 'line'
-  | 'bar'
-  | 'scatter'
-  | 'area'
-  | 'stacked-bar'
-  | 'stacked-area';
+export type ChartType = 'line' | 'bar' | 'scatter' | 'area' | 'stacked-bar' | 'stacked-area';
 
 export type AxisType = 'category' | 'linear' | 'time' | 'log';
 
@@ -29,12 +23,7 @@ export type ScaleMode = 'linear' | 'log';
 // ── Voice / Timbre (AG-SDS-003 §3.3–3.4) ──
 
 export type VoiceId =
-  | 'crystal-bell'
-  | 'hollow-woodblock'
-  | 'acoustic-bass'
-  | 'reed'
-  | 'glass-pad'
-  | 'plucked-string';
+  'crystal-bell' | 'hollow-woodblock' | 'acoustic-bass' | 'reed' | 'glass-pad' | 'plucked-string';
 
 // ── Scale types (AG-SDS-003 §3.2) ──
 
@@ -55,14 +44,14 @@ export type LandmarkType =
 // ── Earcon IDs (AG-SDS-003 §3.5) ──
 
 export type EarconId =
-  | 'bell-flourish'     // global maximum — "reaching the summit"
-  | 'bass-drop'         // global minimum — "hitting the floor"
-  | 'single-bell-ping'  // local maximum — smaller summit
-  | 'single-low-thud'   // local minimum — smaller floor
-  | 'double-tick'       // inflection point — "turning"
-  | 'noise-tick'        // zero/baseline crossing — "crossing the line"
-  | 'detuned-shimmer'   // statistical outlier — "something's off"
-  | 'noise-hiss';       // null/missing data — "nothing here"
+  | 'bell-flourish' // global maximum — "reaching the summit"
+  | 'bass-drop' // global minimum — "hitting the floor"
+  | 'single-bell-ping' // local maximum — smaller summit
+  | 'single-low-thud' // local minimum — smaller floor
+  | 'double-tick' // inflection point — "turning"
+  | 'noise-tick' // zero/baseline crossing — "crossing the line"
+  | 'detuned-shimmer' // statistical outlier — "something's off"
+  | 'noise-hiss'; // null/missing data — "nothing here"
 
 // ── Provenance (AG-DFD-006 §4, AG-REV-001 §S-3) ──
 
@@ -224,12 +213,7 @@ export type Verbosity = 'terse' | 'normal' | 'verbose';
 
 // ── Instance status ──
 
-export type InstanceStatus =
-  | 'initializing'
-  | 'ready'
-  | 'playing'
-  | 'paused'
-  | 'error';
+export type InstanceStatus = 'initializing' | 'ready' | 'playing' | 'paused' | 'error';
 
 // ── Preferences (AG-DFD-006 §7) ──
 

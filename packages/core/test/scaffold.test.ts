@@ -43,14 +43,10 @@ describe('AG-2: Repository scaffold', () => {
 
   describe('AuraGraphError', () => {
     it('creates an error with a stable code', () => {
-      const err = new AuraGraphError(
-        ErrorCode.INVALID_DATA,
-        'series[0].points[4].y is NaN',
-        {
-          recoverable: false,
-          details: { field: 'series[0].points[4].y', value: 'NaN' },
-        },
-      );
+      const err = new AuraGraphError(ErrorCode.INVALID_DATA, 'series[0].points[4].y is NaN', {
+        recoverable: false,
+        details: { field: 'series[0].points[4].y', value: 'NaN' },
+      });
 
       expect(err).toBeInstanceOf(Error);
       expect(err).toBeInstanceOf(AuraGraphError);

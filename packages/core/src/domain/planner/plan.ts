@@ -30,11 +30,7 @@ import {
   midiToFrequency,
   valueToMidi,
 } from '../mapping';
-import {
-  formatLandmarkTag,
-  formatPointAnnouncement,
-  formatPreamble,
-} from '../formatter/announce';
+import { formatLandmarkTag, formatPointAnnouncement, formatPreamble } from '../formatter/announce';
 
 export interface PlanOptions {
   /** Active point index for Tier 3 (defaults to 0) */
@@ -60,7 +56,7 @@ export function buildPlan(
   model: ChartModel,
   tier: Tier,
   prefs: Preferences = DEFAULT_PREFERENCES,
-  options?: PlanOptions
+  options?: PlanOptions,
 ): SonificationPlan {
   const seriesIdx = options?.seriesIndex ?? 0;
   const series = model.series[seriesIdx] ?? model.series[0];
@@ -104,7 +100,15 @@ export function buildPlan(
     case 2:
       return buildTier2Plan(planId, series, landmarks, prefs, isRtl);
     case 3:
-      return buildTier3Plan(planId, series, stats, landmarkMap, prefs, options?.pointIndex ?? 0, isRtl);
+      return buildTier3Plan(
+        planId,
+        series,
+        stats,
+        landmarkMap,
+        prefs,
+        options?.pointIndex ?? 0,
+        isRtl,
+      );
     case 4:
       return buildTier4Plan(planId, model, prefs, isRtl);
   }
@@ -113,11 +117,7 @@ export function buildPlan(
 /**
  * Tier 0 — Context Preamble (AG-SDS-003 §4.1)
  */
-function buildTier0Plan(
-  planId: string,
-  model: ChartModel,
-  prefs: Preferences
-): SonificationPlan {
+function buildTier0Plan(planId: string, model: ChartModel, prefs: Preferences): SonificationPlan {
   const text = formatPreamble(model, { verbosity: prefs.speech.verbosity });
 
   return {
@@ -145,7 +145,7 @@ function buildTier1Plan(
   landmarks: readonly Landmark[],
   landmarkMap: ReadonlyMap<number, Landmark>,
   prefs: Preferences,
-  isRtl: boolean
+  isRtl: boolean,
 ): SonificationPlan {
   const n = series.points.length;
   const timing = calculateOverviewTiming(n, prefs.audio.speed);
@@ -248,7 +248,7 @@ function buildTier2Plan(
   series: Series,
   landmarks: readonly Landmark[],
   prefs: Preferences,
-  isRtl: boolean
+  isRtl: boolean,
 ): SonificationPlan {
   const events: AudioEvent[] = [];
   const speech: SpeechEvent[] = [];
@@ -275,7 +275,7 @@ function buildTier2Plan(
               scaleType: prefs.audio.scale,
               minMidi: voiceReg.minMidi,
               maxMidi: voiceReg.maxMidi,
-            })
+            }),
           )
         : null;
 
@@ -320,7 +320,7 @@ function buildTier3Plan(
   landmarkMap: ReadonlyMap<number, Landmark>,
   prefs: Preferences,
   pointIndex: number,
-  isRtl: boolean
+  isRtl: boolean,
 ): SonificationPlan {
   const n = series.points.length;
   const clampedIdx = Math.max(0, Math.min(n - 1, pointIndex));
@@ -406,7 +406,7 @@ function buildTier4Plan(
   planId: string,
   model: ChartModel,
   prefs: Preferences,
-  isRtl: boolean
+  isRtl: boolean,
 ): SonificationPlan {
   const sA = model.series[0];
   const sB = model.series[1];

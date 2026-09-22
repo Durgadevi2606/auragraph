@@ -50,7 +50,7 @@ export function playEarcon(
   ctx: BaseAudioContext,
   destination: AudioNode,
   earconId: EarconId,
-  options: PlayEarconOptions
+  options: PlayEarconOptions,
 ): ActiveEarconHandle {
   // Spec: offset +15 ms so series timbre is identified first
   const t = options.startTime + 0.015;
@@ -126,7 +126,7 @@ function renderBellFlourish(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const freqs = [1046.5, 1318.5, 1567.98]; // C6, E6, G6
   const noteDur = 0.06; // 60 ms each -> total 180 ms
@@ -156,7 +156,7 @@ function renderBassDrop(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const freqs = [130.81, 87.31]; // C3 down to F2
   const noteDur = 0.11;
@@ -186,7 +186,7 @@ function renderSingleBellPing(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const osc = ctx.createOscillator();
   osc.type = 'sine';
@@ -210,7 +210,7 @@ function renderSingleLowThud(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const osc = ctx.createOscillator();
   osc.type = 'triangle';
@@ -234,7 +234,7 @@ function renderDoubleTick(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   for (let i = 0; i < 2; i++) {
     const tickStart = t + i * 0.06;
@@ -261,7 +261,7 @@ function renderNoiseTick(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const noiseBuf = getOrCreateNoiseBuffer(ctx);
   const src = ctx.createBufferSource();
@@ -291,7 +291,7 @@ function renderDetunedShimmer(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const baseFreq = 880; // A5
 
@@ -326,7 +326,7 @@ function renderNoiseHiss(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  nodes: { stop?: (t: number) => void; disconnect: () => void }[]
+  nodes: { stop?: (t: number) => void; disconnect: () => void }[],
 ) {
   const noiseBuf = getOrCreateNoiseBuffer(ctx);
   const src = ctx.createBufferSource();

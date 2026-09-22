@@ -33,7 +33,7 @@ export function computeSlopeChirp(
   yCurrent: number | null,
   yPrev: number | null,
   yRange: number,
-  options?: { flatThreshold?: number }
+  options?: { flatThreshold?: number },
 ): SlopeChirpResult {
   // Gaps or missing data: no glide
   if (
@@ -55,10 +55,7 @@ export function computeSlopeChirp(
   }
 
   const rawChirp = slope * SLOPE_MULTIPLIER;
-  const clampedChirp = Math.max(
-    -MAX_CHIRP_SEMITONES,
-    Math.min(MAX_CHIRP_SEMITONES, rawChirp)
-  );
+  const clampedChirp = Math.max(-MAX_CHIRP_SEMITONES, Math.min(MAX_CHIRP_SEMITONES, rawChirp));
 
   return {
     semitones: Math.round(clampedChirp * 100) / 100,

@@ -18,7 +18,7 @@ export const MIN_PROMINENCE_THRESHOLD = 0.05; // 5% of range
 function computePeakProminence(
   values: readonly (number | null)[],
   peakIndex: number,
-  range: number
+  range: number,
 ): number {
   if (range <= 0) return 0;
   const peakVal = values[peakIndex]!;
@@ -52,7 +52,7 @@ function computePeakProminence(
 function computeTroughProminence(
   values: readonly (number | null)[],
   troughIndex: number,
-  range: number
+  range: number,
 ): number {
   if (range <= 0) return 0;
   const troughVal = values[troughIndex]!;
@@ -118,7 +118,7 @@ function getEarconForLandmark(type: LandmarkType): import('../model/types').Earc
 export function detectLandmarks(
   series: Series,
   stats?: SeriesStats,
-  maxLandmarks: number = MAX_LANDMARKS_DEFAULT
+  maxLandmarks: number = MAX_LANDMARKS_DEFAULT,
 ): readonly Landmark[] {
   const points = series.points;
   const n = points.length;
@@ -131,11 +131,7 @@ export function detectLandmarks(
   // Map of pointIndex -> candidate Landmark
   const candidates = new Map<number, Landmark>();
 
-  function registerCandidate(
-    pointIndex: number,
-    type: LandmarkType,
-    prominence: number
-  ) {
+  function registerCandidate(pointIndex: number, type: LandmarkType, prominence: number) {
     const earconId = getEarconForLandmark(type);
     const existing = candidates.get(pointIndex);
 
@@ -263,7 +259,7 @@ export function detectLandmarks(
       // Check sign change of second difference
       const sPrev = smoothed[i - 2];
       if (sPrev != null) {
-        const d2Prev = (s1 - s0) - (s0 - sPrev);
+        const d2Prev = s1 - s0 - (s0 - sPrev);
         if ((d2Prev > 0 && d2 < 0) || (d2Prev < 0 && d2 > 0)) {
           const infProminence = 0.5;
           registerCandidate(i, 'inflection', infProminence);

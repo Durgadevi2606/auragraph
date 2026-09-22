@@ -26,7 +26,7 @@ export interface IndexToPanOptions {
 export function indexToPan(
   index: number,
   totalPoints: number,
-  options?: IndexToPanOptions
+  options?: IndexToPanOptions,
 ): number {
   // Mono-Safe mode locks pan to center
   if (options?.monoSafe) {
