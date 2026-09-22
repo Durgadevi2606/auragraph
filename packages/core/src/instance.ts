@@ -50,11 +50,16 @@ import {
 } from './domain/fsm/index.js';
 import { mountA11yTree, toggleAccessibleTable, type A11yTreeHandle } from './shell/a11y/index.js';
 import { bindKeyboardController } from './shell/input/index.js';
+import { valueToMidi, midiToFrequency, getVoiceRegister } from './domain/mapping/index.js';
 import {
   AudioBus,
   getAudioContext,
   setupVisibilityListener,
   realizeEvent,
+  startReferenceDrone,
+  playCalibrationTone,
+  type DroneHandle,
+  type CalibrationHandle,
 } from './shell/audio/index.js';
 import { LookaheadScheduler } from './shell/scheduler/index.js';
 import { AuraGraphError, ErrorCode } from './errors.js';
@@ -149,6 +154,7 @@ export class AuraGraphInstance {
   private scheduler: LookaheadScheduler | null = null;
   private unbindKeyboard: (() => void) | null = null;
   private unbindVisibility: (() => void) | null = null;
+  private activeDrone: DroneHandle | null = null;
 
   private eventListeners = new Map<keyof Events, Set<(payload: unknown) => void>>();
 
@@ -329,8 +335,26 @@ export class AuraGraphInstance {
       const plan = buildPlan(this._model, 1, this.prefs);
       this.a11yTree.regions.announcePolite('Playing overview');
 
+      // Reference drone (AG-53): continuous tone at data mean pitch
+      if (this.prefs.audio.referenceDrone && this.audioCtx && this.bus) {
+        const s = this._model.series[0];
+        const stats = s ? this.analysis.stats.get(s.id) : undefined;
+        const meanVal = stats?.mean ?? 50;
+        const voiceReg = getVoiceRegister(s?.voiceId ?? 'crystal-bell', false);
+        const midi = valueToMidi(meanVal, stats?.min ?? 0, stats?.max ?? 100, {
+          scaleType: this.prefs.audio.scale,
+          scaleMode: s?.scale ?? 'linear',
+          minMidi: voiceReg.minMidi,
+          maxMidi: voiceReg.maxMidi,
+        });
+        const droneHz = midiToFrequency(midi);
+        this.activeDrone = startReferenceDrone(this.audioCtx, this.bus.nodes.droneInput, droneHz);
+      }
+
       this.scheduler.start(plan, {
         onComplete: () => {
+          this.activeDrone?.stop();
+          this.activeDrone = null;
           this.tierState = transitionTier(this.tierState, {
             type: 'PLAYBACK_ENDED',
           });
@@ -386,6 +410,8 @@ export class AuraGraphInstance {
     if (this.scheduler?.getStatus() === 'playing') {
       this.scheduler.pause();
       this._status = 'paused';
+      this.activeDrone?.stop();
+      this.activeDrone = null;
     }
   }
 
@@ -394,6 +420,10 @@ export class AuraGraphInstance {
    * Silences voices, resets to Tier 0, announces via assertive live region.
    */
   stop(): void {
+    if (this.activeDrone) {
+      this.activeDrone.stop();
+      this.activeDrone = null;
+    }
     if (this.scheduler) {
       this.scheduler.stop();
     }
@@ -414,6 +444,15 @@ export class AuraGraphInstance {
       this.options.onPlaybackEnd?.(endEv);
       this.emit('playbackend', endEv);
     }
+  }
+
+  /**
+   * Plays a 440 Hz volume calibration tone per AG-61.
+   */
+  playCalibrationTone(): CalibrationHandle | null {
+    this.ensureAudioEngine();
+    if (!this.audioCtx || !this.bus) return null;
+    return playCalibrationTone(this.audioCtx, this.bus.nodes.voiceInput);
   }
 
   /**

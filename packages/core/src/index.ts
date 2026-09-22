@@ -147,6 +147,8 @@ export {
   playVoice,
   playEarcon,
   realizeEvent,
+  startReferenceDrone,
+  playCalibrationTone,
   EARCON_RELATIVE_GAIN,
   DRONE_RELATIVE_GAIN,
   COMPRESSOR_THRESHOLD_DB,
@@ -162,6 +164,10 @@ export type {
   PlayEarconOptions,
   ActiveEarconHandle,
   RealizedEventHandle,
+  DroneOptions,
+  DroneHandle,
+  CalibrationOptions,
+  CalibrationHandle,
 } from './shell/audio/index.js';
 
 // ── Re-export scheduler (shell) ──

@@ -17,3 +17,5 @@ export * from './bus';
 export * from './voices';
 export * from './earcons';
 export * from './realize';
+export * from './drone';
+export * from './calibration';
