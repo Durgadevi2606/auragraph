@@ -1,0 +1,130 @@
+[
+  {
+    "name": "simple_line",
+    "description": "Basic single-series line chart",
+    "input": {
+      "container": "div",
+      "highcharts": {
+        "title": { "textStr": "Temperature 2024" },
+        "options": { "chart": { "type": "line" } },
+        "series": [
+          {
+            "name": "Temperature",
+            "data": [
+              { "x": 0, "y": 22.5, "name": "Jan" },
+              { "x": 1, "y": 24.1, "name": "Feb" },
+              { "x": 2, "y": 28.3, "name": "Mar" },
+              { "x": 3, "y": 32.1, "name": "Apr" }
+            ]
+          }
+        ],
+        "xAxis": [{ "categories": ["Jan", "Feb", "Mar", "Apr"], "options": { "title": { "text": "Month" } } }],
+        "yAxis": [{ "options": { "title": { "text": "Temperature (°C)" } } }]
+      }
+    },
+    "expected": {
+      "title": "Temperature 2024",
+      "type": "line",
+      "seriesCount": 1,
+      "pointCount": 4,
+      "firstY": 22.5,
+      "lastY": 32.1
+    }
+  },
+  {
+    "name": "multi_series_bar",
+    "description": "Multi-series column chart",
+    "input": {
+      "container": "div",
+      "highcharts": {
+        "title": { "textStr": "Quarterly Revenue" },
+        "options": { "chart": { "type": "column" } },
+        "series": [
+          { "name": "Product A", "data": [{ "y": 100 }, { "y": 200 }, { "y": 150 }, { "y": 250 }] },
+          { "name": "Product B", "data": [{ "y": 80 }, { "y": 180 }, { "y": 120 }, { "y": 210 }] }
+        ],
+        "xAxis": [{ "categories": ["Q1", "Q2", "Q3", "Q4"], "options": {} }],
+        "yAxis": [{ "options": { "title": { "text": "Revenue (₹)" } } }]
+      }
+    },
+    "expected": {
+      "title": "Quarterly Revenue",
+      "type": "bar",
+      "seriesCount": 2,
+      "pointCount": 4
+    }
+  },
+  {
+    "name": "null_gaps",
+    "description": "Chart with null gaps (IR-1 compliance)",
+    "input": {
+      "container": "div",
+      "highcharts": {
+        "title": { "textStr": "Sparse Data" },
+        "options": { "chart": { "type": "line" } },
+        "series": [
+          {
+            "name": "Values",
+            "data": [
+              { "y": 10 },
+              { "y": null },
+              { "y": 30 },
+              { "y": null },
+              { "y": 50 }
+            ]
+          }
+        ],
+        "xAxis": [{ "options": {} }],
+        "yAxis": [{ "options": {} }]
+      }
+    },
+    "expected": {
+      "seriesCount": 1,
+      "pointCount": 5,
+      "nullCount": 2
+    }
+  },
+  {
+    "name": "xdata_ydata_fallback",
+    "description": "Chart using xData/yData arrays instead of data objects",
+    "input": {
+      "container": "div",
+      "highcharts": {
+        "title": { "textStr": "Raw Arrays" },
+        "options": { "chart": { "type": "line" } },
+        "series": [
+          { "name": "Readings", "xData": [0, 1, 2, 3, 4], "yData": [10, 20, 30, 40, 50] }
+        ],
+        "xAxis": [{ "options": {} }],
+        "yAxis": [{ "options": {} }]
+      }
+    },
+    "expected": {
+      "seriesCount": 1,
+      "pointCount": 5,
+      "firstY": 10,
+      "lastY": 50
+    }
+  },
+  {
+    "name": "scatter_type",
+    "description": "Scatter chart type detection",
+    "input": {
+      "container": "div",
+      "highcharts": {
+        "title": { "textStr": "Correlation" },
+        "options": { "chart": { "type": "scatter" } },
+        "series": [
+          { "name": "Points", "data": [{ "x": 1, "y": 2 }, { "x": 3, "y": 4 }, { "x": 5, "y": 1 }] }
+        ],
+        "xAxis": [{ "options": {} }],
+        "yAxis": [{ "options": {} }]
+      }
+    },
+    "expected": {
+      "type": "scatter",
+      "seriesCount": 1,
+      "pointCount": 3
+    }
+  }
+]

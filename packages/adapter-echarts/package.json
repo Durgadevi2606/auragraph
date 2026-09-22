@@ -30,6 +30,8 @@
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "check:egress": "node ../../scripts/check-no-network.js",
+    "size": "size-limit",
     "clean": "rimraf dist"
   },
   "devDependencies": {
