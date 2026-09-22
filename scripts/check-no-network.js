@@ -21,7 +21,7 @@ const FORBIDDEN_TOKENS = [
   'new Request (',
 ];
 
-const packageDir = join(import.meta.dirname ?? '.', '..');
+const packageDir = process.cwd();
 const distDir = join(packageDir, 'dist');
 const packageName = basename(packageDir);
 

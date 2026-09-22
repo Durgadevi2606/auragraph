@@ -657,6 +657,14 @@ export class AuraGraphInstance {
     this.eventListeners.clear();
   }
 
+  destroy(): void {
+    this.detach();
+  }
+
+  getPreferences(): Readonly<Preferences> {
+    return this.prefs;
+  }
+
   on<K extends keyof Events>(event: K, handler: Events[K]): () => void {
     let set = this.eventListeners.get(event);
     if (!set) {
