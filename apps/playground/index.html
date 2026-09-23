@@ -112,10 +112,42 @@
             ></canvas>
           </div>
 
-          <div class="ag-test-actions">
-            <button type="button" id="btn-export-csv-climate" class="ag-action-btn">
-              ⬇ Download Climate CSV
-            </button>
+        <!-- Pathway 2 Section: Gemini Vision AI Image Sonifier -->
+        <section class="ag-chart-card" style="margin-top: 32px" aria-labelledby="chart-3-heading">
+          <div class="ag-card-header">
+            <div>
+              <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                <span class="ag-badge ag-badge-cyan" style="background: rgba(192, 132, 252, 0.2); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.4);">Stage 1 · Pathway 2 (Vision AI)</span>
+                <span class="ag-badge ag-badge-emerald">Powered by Gemini 3.5 Flash</span>
+              </div>
+              <h2 id="chart-3-heading" class="ag-chart-title">
+                Pathway 2: Gemini Vision AI Image Sonifier (Authentic AI Extraction)
+              </h2>
+              <p class="ag-chart-desc">
+                Upload or drop any flat chart image (PNG/JPEG/screenshot). Gemini 3.5 Flash scans the pixel curves, extracts exact coordinates, and AuraGraph attaches full spatialized audio and screen reader navigation with zero mocking.
+              </p>
+            </div>
+          </div>
+
+          <div style="background: #0b1120; border: 1px dashed #334155; border-radius: 8px; padding: 24px; text-align: center;">
+            <input type="file" id="image-file-input" accept="image/*" style="display: none;" />
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+              <button type="button" id="btn-choose-file" class="ag-action-btn" style="background: #38bdf8; color: #0f172a; font-weight: 600;">
+                📁 Upload Chart Image
+              </button>
+              <button type="button" id="btn-load-sample" class="ag-action-btn">
+                🖼️ Try Sample Banking Chart
+              </button>
+            </div>
+            <div id="image-preview-container" style="display: none; margin-top: 16px;">
+              <img id="image-preview" src="" alt="Selected Chart Image" style="max-width: 100%; max-height: 380px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);" />
+              <div style="margin-top: 16px;">
+                <button type="button" id="btn-scan-image" class="ag-action-btn" style="background: #c084fc; color: #0f172a; font-weight: 700; padding: 10px 20px; font-size: 14px;">
+                  ✨ Scan & Sonify with Gemini AI
+                </button>
+              </div>
+            </div>
+            <div id="ai-status" style="margin-top: 12px; font-size: 13px; color: #94a3b8;"></div>
           </div>
         </section>
       </main>

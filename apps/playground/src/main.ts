@@ -222,6 +222,156 @@ function initPlayground(): void {
       URL.revokeObjectURL(url);
     });
   }
+
+  // 4. Pathway 2: Vision AI Image Sonifier (Authentic Gemini 3.5 Flash)
+  const fileInput = document.getElementById('image-file-input') as HTMLInputElement | null;
+  const btnChoose = document.getElementById('btn-choose-file');
+  const btnSample = document.getElementById('btn-load-sample');
+  const previewContainer = document.getElementById('image-preview-container');
+  const previewImg = document.getElementById('image-preview') as HTMLImageElement | null;
+  const btnScan = document.getElementById('btn-scan-image') as HTMLButtonElement | null;
+  const statusEl = document.getElementById('ai-status');
+
+  let currentBase64 = '';
+  let attachedAiInstance: any = null;
+
+  btnChoose?.addEventListener('click', () => fileInput?.click());
+
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      currentBase64 = (e.target?.result as string) || '';
+      if (previewImg && previewContainer) {
+        previewImg.src = currentBase64;
+        previewContainer.style.display = 'block';
+        if (statusEl) {
+          statusEl.textContent = `Image loaded: ${file.name} (${Math.round(file.size / 1024)} KB). Ready for Gemini AI extraction!`;
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  btnSample?.addEventListener('click', () => {
+    // Draw a sample banking reserves chart onto a canvas and use its data URL
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('US Commercial Banking: Non-Performing Loans (%)', 30, 40);
+
+      // Grid lines & axes
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      for (let y = 80; y <= 300; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(60, y);
+        ctx.lineTo(580, y);
+        ctx.stroke();
+      }
+
+      // Curve
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      const points = [
+        [80, 260],
+        [160, 240],
+        [240, 200],
+        [320, 110], // Peak
+        [400, 150],
+        [480, 220],
+        [560, 250],
+      ];
+      points.forEach(([x, y], idx) => {
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Data markers
+      ctx.fillStyle = '#38bdf8';
+      points.forEach(([x, y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Axis labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      const years = ['2018', '2019', '2020', '2021', '2022', '2023', '2024'];
+      years.forEach((yr, idx) => {
+        ctx.fillText(yr, 70 + idx * 80, 330);
+      });
+
+      currentBase64 = canvas.toDataURL('image/png');
+      if (previewImg && previewContainer) {
+        previewImg.src = currentBase64;
+        previewContainer.style.display = 'block';
+        if (statusEl) {
+          statusEl.textContent = 'Sample Banking NPL Chart loaded! Click "Scan & Sonify with Gemini AI" to run Gemini 3.5 Flash.';
+        }
+      }
+    }
+  });
+
+  btnScan?.addEventListener('click', async () => {
+    if (!currentBase64 || !btnScan) return;
+    btnScan.disabled = true;
+    btnScan.textContent = '⏳ Scanning with Gemini 3.5 Flash...';
+    if (statusEl) {
+      statusEl.innerHTML = '<span style="color: #fde047;">Communicating with Google Gemini 3.5 Flash... extracting chart curves and numerical series...</span>';
+    }
+
+    try {
+      const res = await fetch('/api/scan-chart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: currentBase64 }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+
+      if (statusEl) {
+        const ptCount = json.data?.series?.[0]?.points?.length || 0;
+        statusEl.innerHTML = `<span style="color: #4ade80;">✅ Extracted: <strong>${json.data.title || 'Chart'}</strong> (${ptCount} data points). AuraGraph audio attached below! Press <strong>Space</strong> to listen!</span>`;
+      }
+
+      if (attachedAiInstance) {
+        try {
+          attachedAiInstance.destroy();
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (previewImg) {
+        attachedAiInstance = AuraGraph.attach(previewImg, { data: json.data });
+        attachControls(attachedAiInstance);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (statusEl) {
+        statusEl.innerHTML = `<span style="color: #f87171;">⚠️ AI scan failed: ${msg}</span>`;
+      }
+    } finally {
+      if (btnScan) {
+        btnScan.disabled = false;
+        btnScan.textContent = '✨ Scan & Sonify with Gemini AI';
+      }
+    }
+  });
 }
 
 if (document.readyState === 'loading') {
@@ -229,3 +379,4 @@ if (document.readyState === 'loading') {
 } else {
   initPlayground();
 }
+
