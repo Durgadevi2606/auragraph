@@ -72,4 +72,31 @@ document.addEventListener('DOMContentLoaded', () => {
       // Ignore
     }
   });
+
+  // Load saved Vision AI Proxy URL
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    chrome.storage.local.get(['proxyUrl'], (data) => {
+      const input = document.getElementById('proxy-url') as HTMLInputElement;
+      if (input && data.proxyUrl) {
+        input.value = data.proxyUrl;
+      }
+    });
+  }
+
+  // Save Vision AI Proxy URL
+  document.getElementById('btn-save-proxy')?.addEventListener('click', () => {
+    const input = document.getElementById('proxy-url') as HTMLInputElement;
+    const saveBtn = document.getElementById('btn-save-proxy') as HTMLButtonElement;
+    if (input && typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const val = input.value.trim() || 'http://localhost:8787';
+      chrome.storage.local.set({ proxyUrl: val }, () => {
+        if (saveBtn) {
+          saveBtn.textContent = 'Saved!';
+          setTimeout(() => {
+            saveBtn.textContent = 'Save';
+          }, 1500);
+        }
+      });
+    }
+  });
 });

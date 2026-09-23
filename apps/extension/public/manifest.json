@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Listen to and navigate any web chart using sound and keyboard. Built for blind, low-vision, and sighted users.",
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "contextMenus",
+    "storage"
   ],
   "action": {
     "default_popup": "popup.html",

@@ -2,11 +2,12 @@
  * @module extension/content
  * AuraGraph Content Script for Chrome / Edge Extension.
  *
- * Runs on every visited web page, scans for charts using registered adapters,
- * injects accessible badges, and mounts AuraGraph sonification & keyboard navigation.
+ * Implements Stage 1 Dual Ingestion Pipeline:
+ * - Path A: Native DOM Interception (Chart.js, ECharts, Highcharts, Plotly, SVG, Tables)
+ * - Path B: Vision AI Fallback (Extracts numerical coordinates from static JPEG/PNG images via Cloud Proxy)
  */
 
-import { AuraGraph, type AuraGraphInstance } from '@auragraph/core';
+import { AuraGraph, type AuraGraphInstance, type ChartModelInput } from '@auragraph/core';
 import { attachControls } from '@auragraph/ui';
 import { chartjsAdapter } from '@auragraph/adapter-chartjs';
 import { echartsAdapter } from '@auragraph/adapter-echarts';
@@ -15,7 +16,7 @@ import { plotlyAdapter } from '@auragraph/adapter-plotly';
 import { svgAdapter } from '@auragraph/adapter-svg';
 import { tableAdapter } from '@auragraph/adapter-table';
 
-// ── Register all universal adapters ──
+// ── Register all universal adapters for Path A ──
 AuraGraph.register(chartjsAdapter);
 AuraGraph.register(echartsAdapter);
 AuraGraph.register(highchartsAdapter);
@@ -23,15 +24,30 @@ AuraGraph.register(plotlyAdapter);
 AuraGraph.register(svgAdapter);
 AuraGraph.register(tableAdapter);
 
-interface DetectedChart {
+const DEFAULT_PROXY_URL = 'http://localhost:8787';
+
+interface DetectedItem {
   id: string;
   element: HTMLElement;
   badge: HTMLElement;
   instance: AuraGraphInstance | null;
+  isImage: boolean;
 }
 
-const detectedCharts: Map<HTMLElement, DetectedChart> = new Map();
-let chartCounter = 0;
+const detectedItems: Map<HTMLElement, DetectedItem> = new Map();
+let itemCounter = 0;
+
+async function getProxyUrl(): Promise<string> {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const data = await chrome.storage.local.get(['proxyUrl']);
+      return data.proxyUrl || DEFAULT_PROXY_URL;
+    }
+  } catch {
+    // Ignore
+  }
+  return DEFAULT_PROXY_URL;
+}
 
 /** Inject badge styles into the page */
 function injectStyles(): void {
@@ -66,21 +82,34 @@ function injectStyles(): void {
       transition: all 0.2s ease !important;
       user-select: none !important;
     }
+    .auragraph-sonify-badge.ai-badge {
+      color: #c084fc !important;
+      border-color: rgba(192, 132, 252, 0.5) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 8px rgba(192, 132, 252, 0.25) !important;
+    }
     .auragraph-sonify-badge:hover,
     .auragraph-sonify-badge:focus-visible {
       background: #0f172a !important;
-      border-color: #38bdf8 !important;
-      color: #7dd3fc !important;
-      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.5) !important;
-      transform: translateY(-1px) !important;
+      transform: translateY(-1px) scale(1.02) !important;
       outline: 2px solid #38bdf8 !important;
       outline-offset: 2px !important;
+    }
+    .auragraph-sonify-badge.ai-badge:hover {
+      border-color: #c084fc !important;
+      box-shadow: 0 4px 20px rgba(192, 132, 252, 0.5) !important;
+      outline-color: #c084fc !important;
     }
     .auragraph-sonify-badge.active {
       background: rgba(6, 78, 59, 0.95) !important;
       border-color: #10b981 !important;
       color: #6ee7b7 !important;
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.4) !important;
+    }
+    .auragraph-sonify-badge.loading {
+      background: rgba(30, 41, 59, 0.95) !important;
+      color: #fde047 !important;
+      border-color: rgba(253, 224, 71, 0.4) !important;
+      cursor: wait !important;
     }
     .auragraph-relative-parent {
       position: relative !important;
@@ -89,22 +118,181 @@ function injectStyles(): void {
   document.head.appendChild(styleEl);
 }
 
-/** Check if an element can be sonified by registered adapters */
-function canSonify(el: HTMLElement): boolean {
-  // Check Chart.js, Highcharts, ECharts, Plotly, SVG, Table
+/** Check if a DOM element can be sonified by native Path A adapters */
+function canSonifyDom(el: HTMLElement): boolean {
+  if (el.closest('button, nav, header, footer, [role="button"], [role="navigation"]')) {
+    return false;
+  }
+
+  const rect = el.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0 && (rect.width < 120 || rect.height < 60)) {
+    return false;
+  }
+
   if (chartjsAdapter.detect(el)) return true;
   if (echartsAdapter.detect(el)) return true;
   if (highchartsAdapter.detect(el)) return true;
   if (plotlyAdapter.detect(el)) return true;
-  if (svgAdapter.detect(el)) return true;
-  if (tableAdapter.detect(el)) return true;
+
+  if (svgAdapter.detect(el)) {
+    try {
+      const model = svgAdapter.extract(el);
+      if (model && !(model instanceof Promise) && Array.isArray(model.series) && model.series.length > 0) {
+        const firstPts = model.series[0]?.points;
+        if (Array.isArray(firstPts) && firstPts.length >= 2) {
+          return true;
+        }
+      }
+    } catch {
+      // Continue
+    }
+  }
+
+  if (tableAdapter.detect(el)) {
+    try {
+      const model = tableAdapter.extract(el);
+      if (model && !(model instanceof Promise) && Array.isArray(model.series) && model.series.length > 0) {
+        const firstPts = model.series[0]?.points;
+        if (Array.isArray(firstPts) && firstPts.length >= 2) {
+          return true;
+        }
+      }
+    } catch {
+      // Continue
+    }
+  }
+
   return false;
 }
 
-/** Attach AuraGraph to a target chart element */
-function activateChart(entry: DetectedChart): void {
+/** Check if an <img> tag is a candidate chart for Path B (Vision AI) */
+function isChartImage(img: HTMLImageElement): boolean {
+  if (img.closest('button, nav, [role="button"], .avatar, .profile, header, footer')) {
+    return false;
+  }
+
+  const rect = img.getBoundingClientRect();
+  const width = rect.width || img.naturalWidth || img.width;
+  const height = rect.height || img.naturalHeight || img.height;
+
+  // Must have substantial dimensions (not an icon, banner strip, or tracking pixel)
+  if (width < 180 || height < 120) return false;
+
+  // Check text hints in alt, title, src, or class
+  const descriptor = `${img.alt} ${img.title} ${img.src} ${img.className} ${img.parentElement?.textContent || ''}`.toLowerCase();
+  const chartKeywords = [
+    'chart',
+    'graph',
+    'plot',
+    'reserve',
+    'trend',
+    'rate',
+    'inflation',
+    'gdp',
+    'sales',
+    'statistic',
+    'metric',
+    'covid',
+    'comparison',
+    'distribution',
+    'growth',
+    'survey',
+  ];
+
+  const hasKeyword = chartKeywords.some((kw) => descriptor.includes(kw));
+  // On Google Images or image viewer cards, all prominent images are chart search results
+  const isImageSearch = window.location.hostname.includes('google.') && window.location.search.includes('udm=2');
+
+  return hasKeyword || isImageSearch;
+}
+
+/** Convert image to base64 string via canvas */
+function imageToBase64(img: HTMLImageElement): { data: string; mimeType: string } | null {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    const parts = dataUrl.split(',');
+    return { data: parts[1] || '', mimeType: 'image/png' };
+  } catch {
+    // Canvas tainted by CORS, will fall back to sending imageUrl
+    return null;
+  }
+}
+
+/** Execute Path B: Call Vision AI server to extract chart data from image */
+async function sonifyImageWithAi(entry: DetectedItem, srcUrlOverride?: string): Promise<void> {
+  const img = entry.element as HTMLImageElement;
   if (entry.instance) {
-    // Already active; focus the chart widget
+    const appEl = img.parentElement?.querySelector('[role="application"]') as HTMLElement;
+    appEl?.focus();
+    return;
+  }
+
+  const originalBadgeHtml = entry.badge.innerHTML;
+  entry.badge.classList.add('loading');
+  entry.badge.innerHTML = `<span>⏳</span><span>Scanning with Vision AI...</span>`;
+
+  try {
+    const proxyUrl = await getProxyUrl();
+    const base64Info = imageToBase64(img);
+    const targetUrl = srcUrlOverride || img.currentSrc || img.src;
+
+    const res = await fetch(`${proxyUrl}/api/scan-chart`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        imageBase64: base64Info?.data,
+        mimeType: base64Info?.mimeType,
+        imageUrl: base64Info ? undefined : targetUrl,
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Server responded with ${res.status}`);
+    }
+
+    const json = (await res.json()) as { success: boolean; data: ChartModelInput; error?: string };
+    if (!json.success || !json.data) {
+      throw new Error(json.error || 'Failed to extract chart data from image');
+    }
+
+    // Attach AuraGraph with the AI-extracted chart model
+    const instance = AuraGraph.attach(img, { data: json.data });
+    entry.instance = instance;
+    attachControls(instance);
+
+    // Update badge state
+    entry.badge.classList.remove('loading');
+    entry.badge.classList.add('active');
+    entry.badge.innerHTML = `<span>🎧</span><span>AI Active · Press Space</span>`;
+    entry.badge.setAttribute('aria-pressed', 'true');
+
+    // Announce to screen reader
+    announceAssertive(`AuraGraph attached to image chart: ${json.data.title}. Press Space to play overview, or arrow keys to step.`);
+    notifyBackground();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn('[AuraGraph Vision AI] Error:', msg);
+    entry.badge.classList.remove('loading');
+    entry.badge.innerHTML = `<span>⚠️</span><span>AI Scan Failed</span>`;
+    entry.badge.title = msg;
+    setTimeout(() => {
+      entry.badge.innerHTML = originalBadgeHtml;
+    }, 4000);
+  }
+}
+
+/** Attach AuraGraph to a target Path A chart element */
+function activateDomChart(entry: DetectedItem): void {
+  if (entry.instance) {
     const appEl = entry.element.parentElement?.querySelector('[role="application"]') as HTMLElement;
     appEl?.focus();
     return;
@@ -115,22 +303,11 @@ function activateChart(entry: DetectedChart): void {
     entry.instance = instance;
     attachControls(instance);
 
-    // Update badge state
     entry.badge.classList.add('active');
-    entry.badge.innerHTML = `<span aria-hidden="true">🎧</span><span>Active · Press Space</span>`;
+    entry.badge.innerHTML = `<span>🎧</span><span>Active · Press Space</span>`;
     entry.badge.setAttribute('aria-pressed', 'true');
 
-    // Announce to screen reader
-    const srAlert = document.createElement('div');
-    srAlert.setAttribute('role', 'alert');
-    srAlert.setAttribute('aria-live', 'assertive');
-    srAlert.style.position = 'absolute';
-    srAlert.style.left = '-9999px';
-    srAlert.textContent = `AuraGraph attached to chart. Press Space to play overview, L for landmarks, or arrow keys to step through data.`;
-    document.body.appendChild(srAlert);
-    setTimeout(() => srAlert.remove(), 4000);
-
-    // Update extension badge count
+    announceAssertive('AuraGraph attached to chart. Press Space to play overview, L for landmarks, or arrow keys to step.');
     notifyBackground();
   } catch (err) {
     console.warn('[AuraGraph Extension] Failed to attach:', err);
@@ -138,35 +315,52 @@ function activateChart(entry: DetectedChart): void {
   }
 }
 
-/** Mount floating sonification badge on a detected chart */
-function mountBadge(el: HTMLElement): void {
-  if (detectedCharts.has(el)) return;
+function announceAssertive(text: string): void {
+  const srAlert = document.createElement('div');
+  srAlert.setAttribute('role', 'alert');
+  srAlert.setAttribute('aria-live', 'assertive');
+  srAlert.style.position = 'absolute';
+  srAlert.style.left = '-9999px';
+  srAlert.textContent = text;
+  document.body.appendChild(srAlert);
+  setTimeout(() => srAlert.remove(), 4000);
+}
 
-  const chartId = `auragraph-chart-${++chartCounter}`;
+/** Mount badge on element */
+function mountBadge(el: HTMLElement, isImage: boolean): void {
+  if (detectedItems.has(el)) return;
+
+  const itemId = `auragraph-item-${++itemCounter}`;
   const container = document.createElement('div');
   container.className = 'auragraph-badge-container';
 
   const badge = document.createElement('button');
   badge.type = 'button';
-  badge.className = 'auragraph-sonify-badge';
-  badge.setAttribute('aria-label', 'Sonify this chart with AuraGraph (Alt+Shift+A)');
-  badge.innerHTML = `<span aria-hidden="true">🎧</span><span>Sonify Chart</span>`;
+  badge.className = `auragraph-sonify-badge ${isImage ? 'ai-badge' : ''}`;
+  badge.setAttribute('aria-label', isImage ? 'Sonify this chart image with Vision AI' : 'Sonify this chart with AuraGraph');
+  badge.innerHTML = isImage
+    ? `<span>🖼️</span><span>Sonify Image (AI)</span>`
+    : `<span>🎧</span><span>Sonify Chart</span>`;
 
-  const entry: DetectedChart = {
-    id: chartId,
+  const entry: DetectedItem = {
+    id: itemId,
     element: el,
     badge,
     instance: null,
+    isImage,
   };
 
   badge.addEventListener('click', (e) => {
     e.stopPropagation();
-    activateChart(entry);
+    if (isImage) {
+      sonifyImageWithAi(entry);
+    } else {
+      activateDomChart(entry);
+    }
   });
 
   container.appendChild(badge);
 
-  // Position container relative to chart element or its parent
   const parent = el.parentElement;
   if (parent) {
     const parentStyle = window.getComputedStyle(parent);
@@ -178,29 +372,38 @@ function mountBadge(el: HTMLElement): void {
     document.body.appendChild(container);
   }
 
-  detectedCharts.set(el, entry);
+  detectedItems.set(el, entry);
   notifyBackground();
 }
 
-/** Scan document for charts */
+/** Scan document for both Path A charts and Path B chart images */
 function scanPage(): void {
   injectStyles();
 
-  // Find candidate elements
-  const candidates: HTMLElement[] = Array.from(
+  // 1. Path A: Native DOM charts
+  const domCandidates: HTMLElement[] = Array.from(
     document.querySelectorAll<HTMLElement>(
       'canvas, svg, table, .highcharts-container, [_echarts_instance_], .plotly-graph-div',
     ),
   );
 
-  for (const el of candidates) {
-    // Avoid re-processing our own UI elements or nested children
+  for (const el of domCandidates) {
     if (el.closest('.auragraph-control-bar') || el.closest('.auragraph-badge-container')) {
       continue;
     }
+    if (canSonifyDom(el)) {
+      mountBadge(el, false);
+    }
+  }
 
-    if (canSonify(el)) {
-      mountBadge(el);
+  // 2. Path B: Static Image charts
+  const imgCandidates: HTMLImageElement[] = Array.from(document.querySelectorAll<HTMLImageElement>('img'));
+  for (const img of imgCandidates) {
+    if (img.closest('.auragraph-control-bar') || img.closest('.auragraph-badge-container')) {
+      continue;
+    }
+    if (isChartImage(img)) {
+      mountBadge(img, true);
     }
   }
 }
@@ -211,11 +414,9 @@ function notifyBackground(): void {
     if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage({
         type: 'AURAGRAPH_STATUS',
-        count: detectedCharts.size,
-        activeCount: Array.from(detectedCharts.values()).filter((c) => c.instance !== null).length,
-      }).catch(() => {
-        // Suppress message failure if popup/worker is inactive
-      });
+        count: detectedItems.size,
+        activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
+      }).catch(() => {});
     }
   } catch {
     // Ignore runtime unavailable
@@ -226,14 +427,20 @@ function notifyBackground(): void {
 document.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.altKey && e.shiftKey && e.code === 'KeyA') {
     e.preventDefault();
-    // Sonify first detected chart or the currently focused one
-    const first = detectedCharts.values().next().value;
+    const first = detectedItems.values().next().value;
     if (first) {
-      activateChart(first);
+      if (first.isImage) {
+        sonifyImageWithAi(first);
+      } else {
+        activateDomChart(first);
+      }
     } else {
       scanPage();
-      const afterScan = detectedCharts.values().next().value;
-      if (afterScan) activateChart(afterScan);
+      const after = detectedItems.values().next().value;
+      if (after) {
+        if (after.isImage) sonifyImageWithAi(after);
+        else activateDomChart(after);
+      }
     }
   }
 });
@@ -243,17 +450,40 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === 'GET_PAGE_STATUS') {
       sendResponse({
-        count: detectedCharts.size,
-        activeCount: Array.from(detectedCharts.values()).filter((c) => c.instance !== null).length,
+        count: detectedItems.size,
+        activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
       });
     } else if (message.type === 'SONIFY_ALL') {
-      for (const entry of detectedCharts.values()) {
-        activateChart(entry);
+      for (const entry of detectedItems.values()) {
+        if (entry.isImage) sonifyImageWithAi(entry);
+        else activateDomChart(entry);
       }
-      sendResponse({ success: true, count: detectedCharts.size });
+      sendResponse({ success: true, count: detectedItems.size });
+    } else if (message.type === 'SONIFY_IMAGE_CLICKED') {
+      // Find the image with matching srcUrl
+      const src = message.srcUrl;
+      let targetEntry: DetectedItem | undefined;
+      for (const entry of detectedItems.values()) {
+        if ((entry.element as HTMLImageElement).src === src || (entry.element as HTMLImageElement).currentSrc === src) {
+          targetEntry = entry;
+          break;
+        }
+      }
+      if (targetEntry) {
+        sonifyImageWithAi(targetEntry, src);
+      } else {
+        // Find by DOM query
+        const img = document.querySelector<HTMLImageElement>(`img[src="${src}"]`);
+        if (img) {
+          mountBadge(img, true);
+          const newEntry = detectedItems.get(img);
+          if (newEntry) sonifyImageWithAi(newEntry, src);
+        }
+      }
+      sendResponse({ success: true });
     } else if (message.type === 'SCAN_NOW') {
       scanPage();
-      sendResponse({ count: detectedCharts.size });
+      sendResponse({ count: detectedItems.size });
     }
     return true;
   });
@@ -268,7 +498,6 @@ const observer = new MutationObserver(() => {
   }, 600);
 });
 
-// Run initial scan
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     scanPage();

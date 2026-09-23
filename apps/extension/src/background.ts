@@ -41,3 +41,23 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     }
   });
 }
+
+// Register right-click context menu for chart images
+if (typeof chrome !== 'undefined' && chrome.contextMenus) {
+  chrome.runtime.onInstalled.addListener(() => {
+    chrome.contextMenus.create({
+      id: 'auragraph-sonify-image',
+      title: '🎧 Sonify Chart with AuraGraph AI',
+      contexts: ['image'],
+    });
+  });
+
+  chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId === 'auragraph-sonify-image' && tab?.id) {
+      chrome.tabs.sendMessage(tab.id, {
+        type: 'SONIFY_IMAGE_CLICKED',
+        srcUrl: info.srcUrl,
+      });
+    }
+  });
+}
