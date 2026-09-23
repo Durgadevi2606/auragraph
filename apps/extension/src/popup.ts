@@ -1,0 +1,75 @@
+/**
+ * @module extension/popup
+ * AuraGraph Action Popup Controller.
+ */
+
+async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab;
+}
+
+async function updateStatus(): Promise<void> {
+  const countEl = document.getElementById('detected-count');
+  const labelEl = document.getElementById('status-label');
+  const tab = await getActiveTab();
+
+  if (!tab?.id) {
+    if (countEl) countEl.textContent = '0';
+    if (labelEl) labelEl.textContent = 'No active webpage';
+    return;
+  }
+
+  try {
+    const response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' });
+    const count = response?.count ?? 0;
+    const active = response?.activeCount ?? 0;
+
+    if (countEl) countEl.textContent = String(count);
+    if (labelEl) {
+      if (count === 0) {
+        labelEl.textContent = 'No charts found';
+      } else if (active > 0) {
+        labelEl.textContent = `${active} of ${count} active`;
+      } else {
+        labelEl.textContent = 'Ready to sonify';
+      }
+    }
+  } catch {
+    if (countEl) countEl.textContent = '0';
+    if (labelEl) labelEl.textContent = 'Ready on charts';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateStatus();
+
+  document.getElementById('btn-sonify-all')?.addEventListener('click', async () => {
+    const tab = await getActiveTab();
+    if (!tab?.id) return;
+
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'SONIFY_ALL' });
+      const btn = document.getElementById('btn-sonify-all');
+      if (btn) {
+        btn.textContent = '✅ Charts Activated';
+        setTimeout(() => {
+          btn.innerHTML = `<span>🎧 Sonify All Charts</span><kbd style="color: #fff; background: rgba(255,255,255,0.2); border: none;">Alt+Shift+A</kbd>`;
+        }, 2000);
+      }
+      updateStatus();
+    } catch {
+      // Ignore
+    }
+  });
+
+  document.getElementById('btn-rescan')?.addEventListener('click', async () => {
+    const tab = await getActiveTab();
+    if (!tab?.id) return;
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'SCAN_NOW' });
+      updateStatus();
+    } catch {
+      // Ignore
+    }
+  });
+});

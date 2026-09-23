@@ -1,0 +1,27 @@
+{
+  "name": "@auragraph/extension",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Chrome/Edge/Firefox Browser Extension for AuraGraph web chart sonification and accessibility",
+  "type": "module",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@auragraph/adapter-chartjs": "workspace:*",
+    "@auragraph/adapter-echarts": "workspace:*",
+    "@auragraph/adapter-highcharts": "workspace:*",
+    "@auragraph/adapter-plotly": "workspace:*",
+    "@auragraph/adapter-svg": "workspace:*",
+    "@auragraph/adapter-table": "workspace:*",
+    "@auragraph/core": "workspace:*",
+    "@auragraph/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "tsup": "^8.5.1",
+    "typescript": "^5.6.0"
+  }
+}
