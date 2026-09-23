@@ -63,7 +63,7 @@ export function bindTouchController(
 
     if (touchCount === 2 && elapsed < tapTimeout && absX < threshold && absY < threshold) {
       // Two-finger tap -> Overview playback
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       handlers.onTwoFingerTap();
       return;
     }
@@ -71,7 +71,7 @@ export function bindTouchController(
     if (touchCount === 1) {
       if (absX >= threshold || absY >= threshold) {
         // Discrete Swipe gesture
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         if (absX > absY) {
           if (dx < 0) {
             // Swipe Left -> next point
@@ -93,7 +93,7 @@ export function bindTouchController(
         // Single tap or double tap
         const now = Date.now();
         if (now - lastTapTime < tapTimeout) {
-          e.preventDefault();
+          if (e.cancelable) e.preventDefault();
           handlers.onDoubleTap?.();
           lastTapTime = 0;
         } else {

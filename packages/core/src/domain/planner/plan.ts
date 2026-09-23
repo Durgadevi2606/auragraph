@@ -101,7 +101,7 @@ export function buildPlan(
     case 1:
       return buildTier1Plan(planId, model, prefs, isRtl, options);
     case 2:
-      return buildTier2Plan(planId, series, landmarks, prefs, isRtl);
+      return buildTier2Plan(planId, series, landmarks, stats, prefs, isRtl);
     case 3:
       return buildTier3Plan(
         planId,
@@ -444,6 +444,7 @@ function buildTier2Plan(
   planId: string,
   series: Series,
   landmarks: readonly Landmark[],
+  stats: SeriesStats,
   prefs: Preferences,
   isRtl: boolean,
 ): SonificationPlan {
@@ -468,7 +469,7 @@ function buildTier2Plan(
     const frequency =
       pt.y !== null
         ? midiToFrequency(
-            valueToMidi(pt.y, 0, 100, {
+            valueToMidi(pt.y, stats.min, stats.max, {
               scaleType: prefs.audio.scale,
               minMidi: voiceReg.minMidi,
               maxMidi: voiceReg.maxMidi,

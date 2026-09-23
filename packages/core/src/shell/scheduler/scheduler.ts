@@ -138,9 +138,10 @@ export class LookaheadScheduler {
     this.activeHandles = [];
 
     // Restore user volume after release ramp
+    const restoreVolume = this.bus.userVolume;
     setTimeout(() => {
       try {
-        this.bus.nodes.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+        this.bus.nodes.masterGain.gain.setValueAtTime(restoreVolume, this.ctx.currentTime);
       } catch {
         // Ignore
       }

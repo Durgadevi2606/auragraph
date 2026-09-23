@@ -103,4 +103,17 @@ describe('AG-62: Touch Gestures Controller (FR-NAV-09)', () => {
 
     handle.detach();
   });
+
+  it('handles non-cancelable events without throwing or calling preventDefault (BUG-4)', () => {
+    const handle = bindTouchController(container, handlers);
+
+    const ev = new CustomEvent('touchstart', { bubbles: true, cancelable: false });
+    Object.defineProperty(ev, 'touches', { value: [{ clientX: 100, clientY: 100 }] });
+    const preventSpy = vi.spyOn(ev, 'preventDefault');
+
+    expect(() => container.dispatchEvent(ev)).not.toThrow();
+    expect(preventSpy).not.toHaveBeenCalled();
+
+    handle.detach();
+  });
 });

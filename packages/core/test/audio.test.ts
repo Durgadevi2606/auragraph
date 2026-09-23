@@ -71,10 +71,12 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
       expect(bus.nodes.voiceInput.gain.value).toBeCloseTo(0.707, 3);
     });
 
-    it('adjusts master volume smoothly', () => {
+    it('adjusts master volume smoothly and tracks userVolume (BUG-1)', () => {
       const bus = new AudioBus(mockCtx as unknown as BaseAudioContext);
-      bus.setVolume(0.4);
-      expect(bus.nodes.masterGain.gain.value).toBe(0.4);
+      expect(bus.userVolume).toBe(0.7);
+      bus.setVolume(0.35);
+      expect(bus.userVolume).toBe(0.35);
+      expect(bus.nodes.masterGain.gain.value).toBe(0.35);
     });
   });
 
@@ -343,6 +345,27 @@ describe('AG-10..AG-14: Web Audio Shell Engine', () => {
       // Must complete in <= 100 ms (NFR, WCAG 1.4.2)
       expect(elapsed).toBeLessThanOrEqual(100);
       expect(scheduler.getStatus()).toBe('stopped');
+    });
+
+    it('stop restores user volume preference instead of hardcoded 0.7 (BUG-1)', async () => {
+      vi.useFakeTimers();
+      const bus = new AudioBus(mockCtx as unknown as BaseAudioContext);
+      bus.setVolume(0.3);
+      expect(bus.userVolume).toBe(0.3);
+
+      const scheduler = new LookaheadScheduler(mockCtx as unknown as BaseAudioContext, bus);
+      const plan = makeSamplePlan();
+      scheduler.start(plan);
+
+      scheduler.stop();
+      // Advance past 20ms release ramp restore timer
+      vi.advanceTimersByTime(50);
+
+      const calls = (bus.nodes.masterGain.gain as unknown as MockAudioParam).calls;
+      const restoreCall = calls.find((c) => c.method === 'setValueAtTime' && c.value === 0.3);
+      expect(restoreCall).toBeDefined();
+      expect(restoreCall!.value).toBe(0.3);
+      vi.useRealTimers();
     });
 
     it('realizeEvent connects both voice and earcon overlay', () => {

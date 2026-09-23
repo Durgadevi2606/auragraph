@@ -365,11 +365,12 @@ export class AuraGraphInstance {
       if (!this.scheduler || !this.bus) return;
 
       this.stop(); // silences any prior playback immediately
+      const prevTier = this.tierState.currentTier;
       this.tierState = transitionTier(this.tierState, { type: 'TRIGGER_OVERVIEW' });
       this._status = 'playing';
-      this.emitTierChange();
+      this.emitTierChange(prevTier);
 
-      const plan = buildPlan(this._model, 1, this.prefs);
+      const plan = buildPlan(this._model, 1, this.prefs, { analysis: this.analysis });
       this.announce('Playing overview', { priority: 'polite' });
 
       // Reference drone (AG-53): continuous tone at data mean pitch
@@ -392,11 +393,12 @@ export class AuraGraphInstance {
         onComplete: () => {
           this.activeDrone?.stop();
           this.activeDrone = null;
+          const prevTier1 = this.tierState.currentTier;
           this.tierState = transitionTier(this.tierState, {
             type: 'PLAYBACK_ENDED',
           });
           this._status = 'ready';
-          this.emitTierChange();
+          this.emitTierChange(prevTier1);
           const endEv: PlaybackEndEvent = { tier: 1, completed: true };
           this.options.onPlaybackEnd?.(endEv);
           this.emit('playbackend', endEv);
@@ -416,20 +418,22 @@ export class AuraGraphInstance {
       if (!this.scheduler || !this.bus) return;
 
       this.stop();
+      const prevTier2 = this.tierState.currentTier;
       this.tierState = transitionTier(this.tierState, { type: 'TRIGGER_LANDMARKS' });
       this._status = 'playing';
-      this.emitTierChange();
+      this.emitTierChange(prevTier2);
 
-      const plan = buildPlan(this._model, 2, this.prefs);
+      const plan = buildPlan(this._model, 2, this.prefs, { analysis: this.analysis });
       this.announce('Playing landmark digest', { priority: 'polite' });
 
       this.scheduler.start(plan, {
         onComplete: () => {
+          const prevTier3 = this.tierState.currentTier;
           this.tierState = transitionTier(this.tierState, {
             type: 'PLAYBACK_ENDED',
           });
           this._status = 'ready';
-          this.emitTierChange();
+          this.emitTierChange(prevTier3);
           const endEv: PlaybackEndEvent = { tier: 2, completed: true };
           this.options.onPlaybackEnd?.(endEv);
           this.emit('playbackend', endEv);
@@ -582,6 +586,13 @@ export class AuraGraphInstance {
     if (this.cursor.seriesIndex !== prevSeries) {
       const s = this._model.series[this.cursor.seriesIndex];
       if (s) {
+        // Update totalPoints to match the new series' actual length (BUG-3 fix)
+        const newTotalPoints = s.points.length;
+        this.cursor = {
+          ...this.cursor,
+          totalPoints: newTotalPoints,
+          pointIndex: Math.min(this.cursor.pointIndex, newTotalPoints - 1),
+        };
         this.a11yTree.regions.announcePolite(
           `Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`,
         );
@@ -597,6 +608,13 @@ export class AuraGraphInstance {
     if (this.cursor.seriesIndex !== prevSeries) {
       const s = this._model.series[this.cursor.seriesIndex];
       if (s) {
+        // Update totalPoints to match the new series' actual length (BUG-3 fix)
+        const newTotalPoints = s.points.length;
+        this.cursor = {
+          ...this.cursor,
+          totalPoints: newTotalPoints,
+          pointIndex: Math.min(this.cursor.pointIndex, newTotalPoints - 1),
+        };
         this.a11yTree.regions.announcePolite(
           `Switched to Series ${this.cursor.seriesIndex + 1}, ${s.name}`,
         );
@@ -733,6 +751,20 @@ export class AuraGraphInstance {
     this.unbindVisibility?.();
     this.a11yTree.unmount();
     this.eventListeners.clear();
+
+    // Release audio graph and context to prevent resource leaks (BUG-5 fix)
+    if (this.bus) {
+      this.bus.disconnect();
+      this.bus = null;
+    }
+    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+      this.audioCtx.close().catch(() => {
+        // Ignore close errors (context may already be closing)
+      });
+      this.audioCtx = null;
+    }
+    this.scheduler = null;
+    this._status = 'ready';
   }
 
   destroy(): void {
@@ -850,8 +882,12 @@ export class AuraGraphInstance {
       this.ensureAudioEngine();
       if (!this.audioCtx || !this.bus) return;
 
-      const plan = buildPlan(this._model, 3, this.prefs);
-      const pointEvent = plan.events.find((e) => e.sourcePointIndex === pointIndex);
+      const plan = buildPlan(this._model, 3, this.prefs, {
+        seriesIndex,
+        pointIndex,
+        analysis: this.analysis,
+      });
+      const pointEvent = plan.events[0];
 
       if (pointEvent) {
         realizeEvent(this.audioCtx, this.bus, pointEvent, this.audioCtx.currentTime);
@@ -869,9 +905,9 @@ export class AuraGraphInstance {
     );
   }
 
-  private emitTierChange(): void {
+  private emitTierChange(previousTier: Tier): void {
     const ev: TierChangeEvent = {
-      from: 0,
+      from: previousTier,
       to: this.tierState.currentTier,
     };
     this.options.onTierChange?.(ev);

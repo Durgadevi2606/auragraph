@@ -43,6 +43,12 @@ export interface AudioBusNodes {
 export class AudioBus {
   public readonly ctx: BaseAudioContext;
   public readonly nodes: AudioBusNodes;
+  private _userVolume: number = 0.7;
+
+  /** Returns the last user-set master volume level (0–1). */
+  public get userVolume(): number {
+    return this._userVolume;
+  }
 
   constructor(ctx: BaseAudioContext, destination?: AudioNode) {
     this.ctx = ctx;
@@ -95,6 +101,7 @@ export class AudioBus {
    */
   public setVolume(volume: number): void {
     const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
+    this._userVolume = clamped;
     const now = this.ctx.currentTime;
     this.nodes.masterGain.gain.cancelScheduledValues(now);
     this.nodes.masterGain.gain.setValueAtTime(this.nodes.masterGain.gain.value, now);

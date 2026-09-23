@@ -141,6 +141,14 @@ describe('AG-8: Sonification Plan Builder', () => {
         expect(plan.events[i]!.earconId).not.toBeNull();
       }
     });
+
+    it('scales pitch according to actual data range instead of hardcoded 0-100 (BUG-2)', () => {
+      const model = createTestModel([1000, 3000, 5000, 2000, 1000]);
+      const plan = buildPlan(model, 2, DEFAULT_PREFERENCES);
+      const peakEvent = plan.events.find((e) => e.sourcePointIndex === 2);
+      expect(peakEvent).toBeDefined();
+      expect(peakEvent!.frequency).toBeGreaterThan(400);
+    });
   });
 
   // ── Tier 3: Point Inspector ──

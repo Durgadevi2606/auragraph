@@ -8,6 +8,7 @@ import {
   type DataSourceAdapter,
   type ChartModelInput,
 } from '../src/index.js';
+import { MockAudioContext } from './helpers/mock-audio.js';
 
 const validData: ChartModelInput = {
   title: 'Quarterly Sales',
@@ -31,6 +32,7 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
   let container: HTMLElement;
 
   beforeEach(() => {
+    (window as unknown as { AudioContext: unknown }).AudioContext = MockAudioContext;
     container = document.createElement('div');
     container.id = 'chart-container';
     document.body.appendChild(container);
@@ -39,6 +41,7 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
   afterEach(() => {
     AuraGraph.detachAll();
     container.remove();
+    delete (window as unknown as { AudioContext?: unknown }).AudioContext;
   });
 
   describe('AuraGraph.attach()', () => {
@@ -181,6 +184,85 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
       // Root widget unmounted
       const appWidget = container.querySelector('[role="application"]');
       expect(appWidget).toBeNull();
+    });
+
+    it('cleans up AudioContext and AudioBus on detach (BUG-5)', async () => {
+      const instance = AuraGraph.attach(container, { data: validData });
+      await instance.playOverview();
+
+      const busDisconnectSpy = vi.spyOn(instance['bus']!, 'disconnect');
+      const ctxCloseSpy = vi.spyOn(instance['audioCtx']!, 'close');
+
+      instance.detach();
+
+      expect(busDisconnectSpy).toHaveBeenCalledTimes(1);
+      expect(ctxCloseSpy).toHaveBeenCalledTimes(1);
+      expect(instance['bus']).toBeNull();
+      expect(instance['audioCtx']).toBeNull();
+    });
+  });
+
+  describe('Multi-series Cursor Navigation (BUG-3)', () => {
+    it('updates cursor totalPoints when switching between series with different lengths', () => {
+      const multiSeriesData: ChartModelInput = {
+        title: 'Multi Series Unequal',
+        type: 'line',
+        series: [
+          {
+            name: 'Series A (Short)',
+            points: [
+              { x: 1, y: 10 },
+              { x: 2, y: 20 },
+            ],
+          },
+          {
+            name: 'Series B (Long)',
+            points: [
+              { x: 1, y: 5 },
+              { x: 2, y: 15 },
+              { x: 3, y: 25 },
+              { x: 4, y: 35 },
+              { x: 5, y: 45 },
+            ],
+          },
+        ],
+      };
+
+      const instance = AuraGraph.attach(container, { data: multiSeriesData });
+      expect(instance.cursor.totalPoints).toBe(2);
+
+      instance.nextSeries();
+      expect(instance.cursor.seriesIndex).toBe(1);
+      expect(instance.cursor.totalPoints).toBe(5);
+
+      // Verify points beyond series 0 length are focusable
+      instance.focusPoint(1, 4);
+      expect(instance.cursor.pointIndex).toBe(4);
+
+      // Switching back updates totalPoints to 2
+      instance.prevSeries();
+      expect(instance.cursor.seriesIndex).toBe(0);
+      expect(instance.cursor.totalPoints).toBe(2);
+    });
+  });
+
+  describe('Tier Change Accuracy (BUG-6)', () => {
+    it('reports accurate previous tier in TierChangeEvent', async () => {
+      const onTierChange = vi.fn();
+      const instance = AuraGraph.attach(container, {
+        data: validData,
+        onTierChange,
+      });
+
+      await instance.playOverview();
+      expect(onTierChange).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 0, to: 1 }),
+      );
+
+      await instance.playDigest();
+      expect(onTierChange).toHaveBeenCalledWith(
+        expect.objectContaining({ from: 1, to: 2 }),
+      );
     });
   });
 });
