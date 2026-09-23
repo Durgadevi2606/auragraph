@@ -106,7 +106,8 @@ export async function extractChartWithGemini(
     if (match?.[1]) mime = match[1];
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+  const modelsToTry = [primaryModel, 'gemini-3.5-flash-lite'];
 
   const requestBody = {
     contents: [
@@ -125,64 +126,98 @@ export async function extractChartWithGemini(
     generationConfig: {
       response_mime_type: 'application/json',
       temperature: 0.1,
+      thinkingConfig: {
+        thinkingBudget: 0,
+      },
     },
   };
 
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(requestBody),
-    });
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-    if (!response.ok) {
-      const errText = await response.text();
-      return {
-        success: false,
-        error: `Gemini API error (${response.status}): ${errText}`,
-      };
-    }
+  let lastError = '';
+  const MAX_RETRIES = 3;
 
-    const result = (await response.json()) as {
-      candidates?: Array<{
-        content?: {
-          parts?: Array<{ text?: string }>;
-        };
-      }>;
-    };
-    const candidateText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!candidateText) {
-      return {
-        success: false,
-        error: 'Gemini did not return any text in the response.',
-      };
-    }
-
-    // Clean potential markdown blocks if present
-    const cleaned = candidateText.replace(/^```json\s*/i, '').replace(/\s*```$/, '').trim();
-    const parsed = JSON.parse(cleaned) as ChartModelInput;
-
-    // Validate using AuraGraph core domain validation
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      parseChartModel(parsed);
-    } catch (valErr: unknown) {
-      return {
-        success: false,
-        error: `Extracted data failed AuraGraph validation: ${valErr instanceof Error ? valErr.message : String(valErr)}`,
-      };
-    }
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
 
-    return {
-      success: true,
-      data: parsed,
-    };
-  } catch (err: unknown) {
-    return {
-      success: false,
-      error: `Chart vision extraction failed: ${err instanceof Error ? err.message : String(err)}`,
-    };
+      if (!response.ok) {
+        const errText = await response.text();
+        lastError = `Gemini API (${model}) error ${response.status}: ${errText}`;
+
+        // Retry on temporary demand spikes or rate limits
+        if ((response.status === 503 || response.status === 429) && attempt < MAX_RETRIES) {
+          console.warn(`[Vision AI] ${model} returned ${response.status} (attempt ${attempt}/${MAX_RETRIES}). Retrying in ${attempt * 1200}ms...`);
+          await new Promise((r) => setTimeout(r, attempt * 1200));
+          continue;
+        }
+
+        return { success: false, error: lastError };
+      }
+
+      const result = (await response.json()) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{ text?: string }>;
+          };
+        }>;
+      };
+
+      const candidateParts = result.candidates?.[0]?.content?.parts || [];
+      const candidateText = candidateParts.map((p) => p.text || '').join('').trim();
+
+      if (!candidateText) {
+        lastError = `Gemini (${model}) returned an empty response.`;
+        continue;
+      }
+
+      // Clean potential markdown blocks if present
+      const cleaned = candidateText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+      const parsed = JSON.parse(cleaned) as ChartModelInput;
+
+      // Sanitize numeric y-values in points
+      if (Array.isArray(parsed.series)) {
+        for (const s of parsed.series) {
+          if (Array.isArray(s.points)) {
+            for (const pt of s.points) {
+              if (typeof pt.y === 'string') {
+                const cleanedStr = (pt.y as string).replace(/[^0-9.-]/g, '');
+                const num = parseFloat(cleanedStr);
+                pt.y = Number.isFinite(num) ? num : 0;
+              }
+            }
+          }
+        }
+      }
+
+      // Validate using AuraGraph core domain validation
+      try {
+        parseChartModel(parsed);
+      } catch (valErr: unknown) {
+        return {
+          success: false,
+          error: `Extracted data failed AuraGraph validation: ${valErr instanceof Error ? valErr.message : String(valErr)}`,
+        };
+      }
+
+      return {
+        success: true,
+        data: parsed,
+      };
+    } catch (err: unknown) {
+      lastError = `Chart vision extraction failed (${model}): ${err instanceof Error ? err.message : String(err)}`;
+    }
   }
+
+  return {
+    success: false,
+    error: lastError || 'Vision AI extraction failed on all attempted models.',
+  };
 }

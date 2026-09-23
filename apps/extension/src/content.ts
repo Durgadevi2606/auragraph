@@ -140,7 +140,8 @@ function canSonifyDom(el: HTMLElement): boolean {
       if (model && !(model instanceof Promise) && Array.isArray(model.series) && model.series.length > 0) {
         const firstPts = model.series[0]?.points;
         if (Array.isArray(firstPts) && firstPts.length >= 2) {
-          return true;
+          const hasNumeric = firstPts.some((p) => typeof p.y === 'number' && Number.isFinite(p.y));
+          if (hasNumeric) return true;
         }
       }
     } catch {
@@ -154,7 +155,8 @@ function canSonifyDom(el: HTMLElement): boolean {
       if (model && !(model instanceof Promise) && Array.isArray(model.series) && model.series.length > 0) {
         const firstPts = model.series[0]?.points;
         if (Array.isArray(firstPts) && firstPts.length >= 2) {
-          return true;
+          const hasNumeric = firstPts.some((p) => typeof p.y === 'number' && Number.isFinite(p.y));
+          if (hasNumeric) return true;
         }
       }
     } catch {
@@ -206,18 +208,35 @@ function isChartImage(img: HTMLImageElement): boolean {
   return hasKeyword || isImageSearch;
 }
 
-/** Convert image to base64 string via canvas */
+/** Convert image to base64 string via canvas with optimization */
 function imageToBase64(img: HTMLImageElement): { data: string; mimeType: string } | null {
   try {
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth || img.width;
-    canvas.height = img.naturalHeight || img.height;
+    let width = img.naturalWidth || img.width || 600;
+    let height = img.naturalHeight || img.height || 400;
+
+    // Cap dimensions to 1024 to keep payload lightweight and fast
+    const maxDim = 1024;
+    if (width > maxDim || height > maxDim) {
+      if (width > height) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+    }
+
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    ctx.drawImage(img, 0, 0);
-    const dataUrl = canvas.toDataURL('image/png');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    // Prefer JPEG 0.85 for photographic/raster charts to keep size small (~50-80KB)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     const parts = dataUrl.split(',');
-    return { data: parts[1] || '', mimeType: 'image/png' };
+    return { data: parts[1] || '', mimeType: 'image/jpeg' };
   } catch {
     // Canvas tainted by CORS, will fall back to sending imageUrl
     return null;
@@ -364,7 +383,7 @@ function mountBadge(el: HTMLElement, isImage: boolean): void {
   const parent = el.parentElement;
   if (parent) {
     const parentStyle = window.getComputedStyle(parent);
-    if (parentStyle.position === 'static') {
+    if (!parentStyle.position || parentStyle.position === 'static') {
       parent.classList.add('auragraph-relative-parent');
     }
     parent.appendChild(container);
@@ -507,3 +526,17 @@ if (document.readyState === 'loading') {
   scanPage();
   observer.observe(document.body, { childList: true, subtree: true });
 }
+
+export {
+  canSonifyDom,
+  isChartImage,
+  imageToBase64,
+  mountBadge,
+  scanPage,
+  activateDomChart,
+  sonifyImageWithAi,
+  detectedItems,
+  getProxyUrl,
+  DEFAULT_PROXY_URL,
+};
+

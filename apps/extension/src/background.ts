@@ -12,7 +12,7 @@ if (typeof chrome !== 'undefined' && chrome.commands) {
     if (command === 'sonify-chart') {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (tab?.id) {
-        chrome.tabs.sendMessage(tab.id, { type: 'SONIFY_ALL' }).catch(() => {
+        chrome.tabs.sendMessage(tab.id, { type: 'SONIFY_ALL' })?.catch?.(() => {
           // Tab might not be loaded yet
         });
       }
@@ -57,7 +57,7 @@ if (typeof chrome !== 'undefined' && chrome.contextMenus) {
       chrome.tabs.sendMessage(tab.id, {
         type: 'SONIFY_IMAGE_CLICKED',
         srcUrl: info.srcUrl,
-      });
+      })?.catch?.(() => {});
     }
   });
 }
