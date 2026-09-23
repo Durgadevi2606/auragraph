@@ -8,3 +8,6 @@ coverage/
 auragraph-docs/
 .DS_Store
 Thumbs.db
+.env
+.env.*
+!.env.example
