@@ -14,7 +14,15 @@
 
 // ── Chart types ──
 
-export type ChartType = 'line' | 'bar' | 'scatter' | 'area' | 'stacked-bar' | 'stacked-area';
+export type ChartType =
+  | 'line'
+  | 'bar'
+  | 'scatter'
+  | 'area'
+  | 'stacked-bar'
+  | 'stacked-area'
+  | 'pie'
+  | 'donut';
 
 export type AxisType = 'category' | 'linear' | 'time' | 'log';
 

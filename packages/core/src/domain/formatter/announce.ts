@@ -137,15 +137,63 @@ export function formatDetailedPoint(point: DataPoint, options: FormatDetailedPoi
 }
 
 /**
+ * Formats a chart type identifier into clear spoken speech (e.g. "bar graph", "pie chart").
+ */
+export function formatChartTypeName(type?: string): string {
+  const t = (type || '').toLowerCase();
+  switch (t) {
+    case 'bar':
+      return 'bar graph';
+    case 'stacked-bar':
+      return 'stacked bar graph';
+    case 'pie':
+      return 'pie chart';
+    case 'donut':
+    case 'doughnut':
+      return 'donut chart';
+    case 'line':
+      return 'line graph';
+    case 'scatter':
+      return 'scatter plot';
+    case 'area':
+      return 'area chart';
+    case 'stacked-area':
+      return 'stacked area chart';
+    default:
+      return t ? `${t} graph` : 'graph';
+  }
+}
+
+/**
+ * Prepends the appropriate English indefinite article ("a" or "an").
+ */
+export function withArticle(phrase: string): string {
+  if (!phrase) return '';
+  const firstLetter = phrase.trim().charAt(0).toLowerCase();
+  const article = ['a', 'e', 'i', 'o', 'u'].includes(firstLetter) ? 'an' : 'a';
+  return `${article} ${phrase}`;
+}
+
+/**
  * Formats a Tier 2 shape + landmark digest speech announcement.
- * Combines the shape synopsis with a landmark-by-landmark walkthrough.
+ * Explicitly specifies the chart type and title before describing the shape.
  */
 export function formatShapeDigest(
   series: Series,
   shapeSynopsis: string,
   landmarks: readonly Landmark[],
+  chartType?: string,
+  chartTitle?: string,
 ): string {
-  const parts: string[] = [shapeSynopsis];
+  const parts: string[] = [];
+
+  if (chartType) {
+    const typePhrase = withArticle(formatChartTypeName(chartType));
+    const titlePhrase = chartTitle ? ` titled ${chartTitle}` : '';
+    parts.push(`This is ${typePhrase}${titlePhrase}.`);
+  }
+
+  parts.push(shapeSynopsis);
 
   if (landmarks.length > 0) {
     parts.push(`There are ${landmarks.length} notable points:`);

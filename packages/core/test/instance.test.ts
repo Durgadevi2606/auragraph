@@ -265,4 +265,57 @@ describe('AuraGraph Instance Orchestrator (AG-API-009 §2..§4)', () => {
       );
     });
   });
+
+  describe('Graph Type Announcement in Voice Explanations', () => {
+    it('specifies bar graph type before shape digest voice explanation', async () => {
+      const instance = AuraGraph.attach(container, {
+        data: {
+          title: 'Days of Snow',
+          type: 'bar',
+          xAxis: { label: 'Month', type: 'category' },
+          yAxis: { label: 'Days' },
+          series: [
+            {
+              name: 'Days of Snow',
+              points: [
+                { x: 'Dec', y: 2 },
+                { x: 'Jan', y: 6 },
+                { x: 'Feb', y: 14 },
+                { x: 'Mar', y: 3 },
+              ],
+            },
+          ],
+        },
+      });
+
+      await instance.playDigest();
+      const polite = container.querySelector('[aria-live="polite"]');
+      expect(polite?.textContent).toContain('This is a bar graph titled Days of Snow');
+    });
+
+    it('specifies pie chart type before detailed breakdown voice explanation', () => {
+      const instance = AuraGraph.attach(container, {
+        data: {
+          title: 'Market Share',
+          type: 'pie',
+          xAxis: { label: 'Segment', type: 'category' },
+          yAxis: { label: 'Percent' },
+          series: [
+            {
+              name: 'Market Share',
+              points: [
+                { x: 'Segment A', y: 40 },
+                { x: 'Segment B', y: 35 },
+                { x: 'Segment C', y: 25 },
+              ],
+            },
+          ],
+        },
+      });
+
+      instance.speakDetailedSummary();
+      const polite = container.querySelector('[aria-live="polite"]');
+      expect(polite?.textContent).toContain('This is a pie chart titled Market Share');
+    });
+  });
 });

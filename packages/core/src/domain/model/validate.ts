@@ -49,6 +49,8 @@ const VALID_CHART_TYPES = new Set<string>([
   'area',
   'stacked-bar',
   'stacked-area',
+  'pie',
+  'donut',
 ]);
 
 /**

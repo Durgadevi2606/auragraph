@@ -32,7 +32,12 @@ import { parseChartModel } from './domain/model/validate.js';
 import { analyzeModel } from './domain/analysis/index.js';
 import { analyzeShape } from './domain/analysis/shape.js';
 import { buildPlan } from './domain/planner/plan.js';
-import { formatPreamble, formatShapeDigest } from './domain/formatter/announce.js';
+import {
+  formatPreamble,
+  formatShapeDigest,
+  formatChartTypeName,
+  withArticle,
+} from './domain/formatter/announce.js';
 import {
   createCursor,
   moveNext,
@@ -428,19 +433,23 @@ export class AuraGraphInstance {
       let shapeText = '';
       if (s && stats) {
         const shape = analyzeShape(s, stats, lms);
-        shapeText = formatShapeDigest(s, shape.synopsis, lms);
+        shapeText = formatShapeDigest(s, shape.synopsis, lms, this._model.type, this._model.title);
       }
+
+      const typePhrase = withArticle(formatChartTypeName(this._model.type));
+      const titleClause = this._model.title ? ` titled ${this._model.title}` : '';
+      const fallbackAnnouncement = `This is ${typePhrase}${titleClause}. No landmarks detected.`;
 
       const announcement = shapeText
         ? `Playing landmark digest. ${shapeText}`
-        : 'Playing landmark digest. No landmarks detected.';
+        : `Playing landmark digest. ${fallbackAnnouncement}`;
 
       // 1. Announce to live regions for screen readers
       this.announce(announcement, { priority: 'polite' });
       this.a11yTree.regions.announcePolite(announcement);
 
       // 2. Speak aloud via Web Speech API so user hears the voice explanation instead of musical notes
-      this.speakAloud(shapeText || announcement, () => {
+      this.speakAloud(announcement, () => {
         const prevTier3 = this.tierState.currentTier;
         this.tierState = transitionTier(this.tierState, {
           type: 'PLAYBACK_ENDED',
@@ -1054,8 +1063,10 @@ export class AuraGraphInstance {
 
     const parts: string[] = [];
 
-    // Chart context
-    parts.push(`Detailed summary for ${s.name} in chart: ${this._model.title}`);
+    // Chart context: explicitly announce graph type first
+    const typePhrase = withArticle(formatChartTypeName(this._model.type));
+    const titleClause = this._model.title ? ` titled ${this._model.title}` : '';
+    parts.push(`This is ${typePhrase}${titleClause}. Detailed breakdown for ${s.name}`);
 
     // Peak
     if (peakPt && peakPt.y !== null) {

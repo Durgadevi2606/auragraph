@@ -122,6 +122,8 @@ export {
   formatShapeDigest,
   formatPreamble,
   formatLandmarkTag,
+  formatChartTypeName,
+  withArticle,
   LANDMARK_NAMES,
 } from './domain/formatter/index.js';
 export type { FormatPointOptions, FormatDetailedPointOptions } from './domain/formatter/index.js';

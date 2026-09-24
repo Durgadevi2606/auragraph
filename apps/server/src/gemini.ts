@@ -25,8 +25,8 @@ Extract this chart image into JSON following this schema:
 {
   "title": "Exact title of chart or descriptive summary",
   "type": "bar",
-  "xAxis": { "label": "X axis label", "type": "category" },
-  "yAxis": { "label": "Y axis label", "unit": "" },
+  "xAxis": { "label": "X axis label (or Category/Slice)", "type": "category" },
+  "yAxis": { "label": "Y axis label (or Value/Percentage)", "unit": "" },
   "series": [
     {
       "name": "Series name from chart",
@@ -38,10 +38,11 @@ Extract this chart image into JSON following this schema:
 }
 
 Rules:
-1. Extract ALL visible data points in order from left to right.
-2. If points represent bars, convert them to sequential points with numeric y values.
-3. For multiple series, create a separate series object for each.
-4. Return ONLY raw JSON, with no markdown code blocks or surrounding text.`;
+1. Identify the exact chart "type": "bar" (for bar graphs or column charts), "pie" (for pie or doughnut charts), "line" (for line graphs), "scatter" (for scatter plots), or "area" (for area charts).
+2. Extract ALL visible data points in order from left to right (or clockwise for pie charts).
+3. If points represent bars or pie slices, convert them to sequential points with numeric y values (e.g. bar height or slice percentage).
+4. For multiple series, create a separate series object for each.
+5. Return ONLY raw JSON, with no markdown code blocks or surrounding text.`;
 
 export async function extractChartWithGemini(
   req: ScanChartRequest,
