@@ -528,12 +528,19 @@ function scanPage(): void {
 /** Notify background service worker of detected charts count */
 function notifyBackground(): void {
   try {
-    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-      chrome.runtime.sendMessage({
-        type: 'AURAGRAPH_STATUS',
-        count: detectedItems.size,
-        activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
-      }).catch(() => {});
+    if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage(
+        {
+          type: 'AURAGRAPH_STATUS',
+          count: detectedItems.size,
+          activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
+        },
+        () => {
+          if (chrome.runtime.lastError) {
+            // Service worker asleep or tab disconnected; safely ignore
+          }
+        }
+      );
     }
   } catch {
     // Ignore runtime unavailable
@@ -570,6 +577,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
         count: detectedItems.size,
         activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
       });
+      return false;
     } else if (message.type === 'SET_AUTOPLAY') {
       autoPlayOverview = !!message.enabled;
       try {
@@ -585,12 +593,14 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
         }
       }
       sendResponse({ success: true, autoPlayOverview });
+      return false;
     } else if (message.type === 'SONIFY_ALL') {
       for (const entry of detectedItems.values()) {
         if (entry.isImage) sonifyImageWithAi(entry);
         else activateDomChart(entry);
       }
       sendResponse({ success: true, count: detectedItems.size });
+      return false;
     } else if (message.type === 'SONIFY_IMAGE_CLICKED') {
       // Find the image with matching srcUrl
       const src = message.srcUrl;
@@ -613,11 +623,13 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
         }
       }
       sendResponse({ success: true });
+      return false;
     } else if (message.type === 'SCAN_NOW') {
       scanPage();
       sendResponse({ count: detectedItems.size });
+      return false;
     }
-    return true;
+    return false;
   });
 }
 

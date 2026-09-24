@@ -3,6 +3,18 @@
  * AuraGraph Action Popup Controller.
  */
 
+function isRestrictedUrl(url?: string): boolean {
+  if (!url) return false;
+  return (
+    url.startsWith('chrome://') ||
+    url.startsWith('chrome-extension://') ||
+    url.startsWith('edge://') ||
+    url.startsWith('about:') ||
+    url.startsWith('https://chromewebstore.google.com') ||
+    url.startsWith('https://chrome.google.com/webstore')
+  );
+}
+
 async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
@@ -13,9 +25,9 @@ async function updateStatus(): Promise<void> {
   const labelEl = document.getElementById('status-label');
   const tab = await getActiveTab();
 
-  if (!tab?.id) {
-    if (countEl) countEl.textContent = '0';
-    if (labelEl) labelEl.textContent = 'No active webpage';
+  if (!tab?.id || isRestrictedUrl(tab.url)) {
+    if (countEl) countEl.textContent = '—';
+    if (labelEl) labelEl.textContent = 'Open any webpage to sonify';
     return;
   }
 
@@ -45,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-sonify-all')?.addEventListener('click', async () => {
     const tab = await getActiveTab();
-    if (!tab?.id) return;
+    if (!tab?.id || isRestrictedUrl(tab.url)) return;
 
     try {
       await chrome.tabs.sendMessage(tab.id, { type: 'SONIFY_ALL' });
@@ -64,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-rescan')?.addEventListener('click', async () => {
     const tab = await getActiveTab();
-    if (!tab?.id) return;
+    if (!tab?.id || isRestrictedUrl(tab.url)) return;
     try {
       await chrome.tabs.sendMessage(tab.id, { type: 'SCAN_NOW' });
       updateStatus();
