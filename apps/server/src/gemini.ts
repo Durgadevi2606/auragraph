@@ -20,36 +20,28 @@ export interface ScanChartResult {
   error?: string;
 }
 
-const EXTRACTION_PROMPT = `You are a precise data extraction engine for AuraGraph, an accessible audio sonification system for blind users.
-Analyze this chart image and extract all numerical data points into the following JSON schema:
-
+const EXTRACTION_PROMPT = `You are a precise data extraction engine for AuraGraph.
+Extract this chart image into JSON following this schema:
 {
-  "title": "Exact title of the chart or descriptive summary",
-  "type": "line",
-  "xAxis": {
-    "label": "X-axis label (e.g., Year, Month, Category)",
-    "type": "category"
-  },
-  "yAxis": {
-    "label": "Y-axis label (e.g., $ billion, Percentage, Count)",
-    "unit": "Unit symbol if present (e.g., %, $, K, M, B)"
-  },
+  "title": "Exact title of chart or descriptive summary",
+  "type": "bar",
+  "xAxis": { "label": "X axis label", "type": "category" },
+  "yAxis": { "label": "Y axis label", "unit": "" },
   "series": [
     {
-      "name": "Series name from legend or chart line label",
+      "name": "Series name from chart",
       "points": [
-        { "x": "X value label (e.g. '2017', 'Jan', 'Q1')", "y": 1.25 }
+        { "x": "Category or X value label", "y": 10 }
       ]
     }
   ]
 }
 
-Strict Rules:
-1. Extract ALL visible data points in chronological order from left to right.
-2. For multiple series (different colored lines or bars), create a separate series object for each with its legend name.
-3. If points represent bars, convert them to sequential points.
-4. "y" MUST be a number (float or integer), or null if data is missing or broken.
-5. Return ONLY pure, valid JSON conforming to the schema above.`;
+Rules:
+1. Extract ALL visible data points in order from left to right.
+2. If points represent bars, convert them to sequential points with numeric y values.
+3. For multiple series, create a separate series object for each.
+4. Return ONLY raw JSON, with no markdown code blocks or surrounding text.`;
 
 export async function extractChartWithGemini(
   req: ScanChartRequest,
@@ -106,9 +98,6 @@ export async function extractChartWithGemini(
     if (match?.[1]) mime = match[1];
   }
 
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  const modelsToTry = [primaryModel, 'gemini-3.5-flash-lite'];
-
   const requestBody = {
     contents: [
       {
@@ -123,96 +112,95 @@ export async function extractChartWithGemini(
         ],
       },
     ],
-    generationConfig: {
-      response_mime_type: 'application/json',
-      temperature: 0.1,
-      thinkingConfig: {
-        thinkingBudget: 0,
-      },
-    },
   };
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
+  const modelsToTry = [primaryModel, 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash'].filter(
+    (v, i, a) => a.indexOf(v) === i,
+  );
 
   let lastError = '';
-  const MAX_RETRIES = 3;
 
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      });
+  for (const model of modelsToTry) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const MAX_RETRIES = 2;
 
-      if (!response.ok) {
-        const errText = await response.text();
-        lastError = `Gemini API (${model}) error ${response.status}: ${errText}`;
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        });
 
-        // Retry on temporary demand spikes or rate limits
-        if ((response.status === 503 || response.status === 429) && attempt < MAX_RETRIES) {
-          console.warn(`[Vision AI] ${model} returned ${response.status} (attempt ${attempt}/${MAX_RETRIES}). Retrying in ${attempt * 1200}ms...`);
-          await new Promise((r) => setTimeout(r, attempt * 1200));
+        if (!response.ok) {
+          const errText = await response.text();
+          lastError = `Gemini API (${model}) error ${response.status}: ${errText}`;
+
+          if ((response.status === 503 || response.status === 429) && attempt < MAX_RETRIES) {
+            console.warn(`[Vision AI] ${model} returned ${response.status} (attempt ${attempt}/${MAX_RETRIES}). Retrying in 1000ms...`);
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
+          }
+
+          // Move to next fallback model if 503, 404, 429
+          break;
+        }
+
+        const result = (await response.json()) as {
+          candidates?: Array<{
+            content?: {
+              parts?: Array<{ text?: string }>;
+            };
+          }>;
+        };
+
+        const candidateParts = result.candidates?.[0]?.content?.parts || [];
+        const candidateText = candidateParts.map((p) => p.text || '').join('').trim();
+
+        if (!candidateText) {
+          lastError = `Gemini (${model}) returned an empty response.`;
           continue;
         }
 
-        return { success: false, error: lastError };
-      }
+        // Clean potential markdown blocks if present
+        const cleaned = candidateText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+        const parsed = JSON.parse(cleaned) as ChartModelInput;
 
-      const result = (await response.json()) as {
-        candidates?: Array<{
-          content?: {
-            parts?: Array<{ text?: string }>;
-          };
-        }>;
-      };
-
-      const candidateParts = result.candidates?.[0]?.content?.parts || [];
-      const candidateText = candidateParts.map((p) => p.text || '').join('').trim();
-
-      if (!candidateText) {
-        lastError = `Gemini (${model}) returned an empty response.`;
-        continue;
-      }
-
-      // Clean potential markdown blocks if present
-      const cleaned = candidateText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-      const parsed = JSON.parse(cleaned) as ChartModelInput;
-
-      // Sanitize numeric y-values in points
-      if (Array.isArray(parsed.series)) {
-        for (const s of parsed.series) {
-          if (Array.isArray(s.points)) {
-            for (const pt of s.points) {
-              if (typeof pt.y === 'string') {
-                const cleanedStr = (pt.y as string).replace(/[^0-9.-]/g, '');
-                const num = parseFloat(cleanedStr);
-                pt.y = Number.isFinite(num) ? num : 0;
+        // Sanitize numeric y-values in points
+        if (Array.isArray(parsed.series)) {
+          for (const s of parsed.series) {
+            if (Array.isArray(s.points)) {
+              for (const pt of s.points) {
+                if (typeof pt.y === 'string') {
+                  const cleanedStr = (pt.y as string).replace(/[^0-9.-]/g, '');
+                  const num = parseFloat(cleanedStr);
+                  pt.y = Number.isFinite(num) ? num : 0;
+                }
               }
             }
           }
         }
-      }
 
-      // Validate using AuraGraph core domain validation
-      try {
-        parseChartModel(parsed);
-      } catch (valErr: unknown) {
+        // Validate using AuraGraph core domain validation
+        try {
+          parseChartModel(parsed);
+        } catch (valErr: unknown) {
+          return {
+            success: false,
+            error: `Extracted data failed AuraGraph validation: ${valErr instanceof Error ? valErr.message : String(valErr)}`,
+          };
+        }
+
         return {
-          success: false,
-          error: `Extracted data failed AuraGraph validation: ${valErr instanceof Error ? valErr.message : String(valErr)}`,
+          success: true,
+          data: parsed,
         };
+      } catch (err: unknown) {
+        lastError = `Chart vision extraction failed (${model}): ${err instanceof Error ? err.message : String(err)}`;
       }
-
-      return {
-        success: true,
-        data: parsed,
-      };
-    } catch (err: unknown) {
-      lastError = `Chart vision extraction failed (${model}): ${err instanceof Error ? err.message : String(err)}`;
     }
   }
 
