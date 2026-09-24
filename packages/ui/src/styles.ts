@@ -20,13 +20,13 @@ export const UI_STYLES = /* css */ `
 /* ── Control Bar Container ── */
 .ag-bar {
   margin-top: 12px;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(22, 16, 26, 0.94);
+  border: 1px solid rgba(242, 97, 156, 0.28);
   border-radius: 12px;
   padding: 12px 16px;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 16px rgba(242, 97, 156, 0.12);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -37,7 +37,7 @@ export const UI_STYLES = /* css */ `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(242, 97, 156, 0.18);
   padding-bottom: 8px;
 }
 
@@ -48,7 +48,8 @@ export const UI_STYLES = /* css */ `
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: #67e8f9;
+  color: #F2619C;
+  text-shadow: 0 0 12px rgba(242, 97, 156, 0.35);
 }
 
 .ag-brand svg {
@@ -85,7 +86,7 @@ export const UI_STYLES = /* css */ `
 
 .ag-btn:hover {
   background: #334155;
-  border-color: rgba(148, 163, 184, 0.4);
+  border-color: rgba(242, 97, 156, 0.4);
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -96,21 +97,21 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-btn:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #F2619C;
   outline-offset: 2px;
 }
 
 .ag-btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #F2619C 0%, #D83B7D 100%);
   border: none;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 2px 8px rgba(242, 97, 156, 0.4);
 }
 
 .ag-btn-primary:hover {
   filter: brightness(1.1);
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.5);
+  box-shadow: 0 4px 16px rgba(242, 97, 156, 0.6);
 }
 
 .ag-btn-danger {
@@ -125,22 +126,35 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-btn-secondary {
-  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  background: linear-gradient(135deg, #E7BEF8 0%, #D49DEB 100%);
   border: none;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.3);
+  color: #3b0764;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(231, 190, 248, 0.35);
 }
 
 .ag-btn-secondary:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.45);
+  filter: brightness(1.08);
+  box-shadow: 0 4px 14px rgba(231, 190, 248, 0.5);
+}
+
+.ag-btn-details {
+  background: linear-gradient(135deg, #93ABD9 0%, #7693C9 100%) !important;
+  border: none !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(147, 171, 217, 0.35) !important;
+}
+
+.ag-btn-details:hover {
+  filter: brightness(1.08) !important;
+  box-shadow: 0 4px 14px rgba(147, 171, 217, 0.5) !important;
 }
 
 .ag-btn-icon {
   padding: 6px;
   border-radius: 6px;
-  color: #94a3b8;
+  color: #d8b4e2;
 }
 
 .ag-btn-icon:hover {
@@ -154,15 +168,16 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-btn-pill.active {
-  background: #0284c7;
-  border-color: #38bdf8;
+  background: #F2619C;
+  border-color: #F2619C;
   color: #ffffff;
+  box-shadow: 0 0 10px rgba(242, 97, 156, 0.45);
 }
 
 .ag-btn-autoplay {
   background: #1e293b;
-  color: #94a3b8;
-  border-color: rgba(148, 163, 184, 0.3);
+  color: #d8b4e2;
+  border-color: rgba(231, 190, 248, 0.3);
   font-weight: 600;
 }
 
@@ -172,10 +187,10 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-btn-autoplay.active {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border-color: #10b981;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+  background: rgba(242, 97, 156, 0.22);
+  color: #F2619C;
+  border-color: #F2619C;
+  box-shadow: 0 0 10px rgba(242, 97, 156, 0.35);
 }
 
 /* ── Main Toolbar Row ── */
@@ -233,7 +248,7 @@ export const UI_STYLES = /* css */ `
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #38bdf8;
+  background: #F2619C;
   cursor: pointer;
   transition: transform 0.1s;
 }
@@ -243,25 +258,26 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-speed-slider:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #F2619C;
   outline-offset: 2px;
 }
 
 .ag-speed-badge {
   background: #0f172a;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(242, 97, 156, 0.28);
   border-radius: 4px;
   padding: 2px 6px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   min-width: 42px;
   text-align: center;
+  color: #EDE986;
 }
 
 /* ── Announcement Mirror & Status Bar ── */
 .ag-mirror {
   background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  border: 1px solid rgba(242, 97, 156, 0.18);
   border-radius: 8px;
   padding: 8px 12px;
   display: flex;
@@ -281,7 +297,7 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-mirror-text strong {
-  color: #38bdf8;
+  color: #EDE986;
 }
 
 .ag-provenance-badge {
@@ -305,7 +321,7 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-mobile-hint strong {
-  color: #67e8f9;
+  color: #F2619C;
 }
 
 /* ── Modal Dialogs ── */
@@ -327,7 +343,7 @@ export const UI_STYLES = /* css */ `
 
 .ag-dialog {
   background: #0f172a;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  border: 1px solid rgba(242, 97, 156, 0.25);
   border-radius: 16px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   max-width: 520px;
@@ -343,7 +359,7 @@ export const UI_STYLES = /* css */ `
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  border-bottom: 1px solid rgba(242, 97, 156, 0.18);
 }
 
 .ag-dialog-title {
@@ -362,7 +378,7 @@ export const UI_STYLES = /* css */ `
 
 .ag-dialog-footer {
   padding: 14px 20px;
-  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  border-top: 1px solid rgba(242, 97, 156, 0.18);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -406,7 +422,7 @@ export const UI_STYLES = /* css */ `
 }
 
 .ag-select:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #F2619C;
   outline-offset: 2px;
 }
 
@@ -422,7 +438,7 @@ export const UI_STYLES = /* css */ `
 .ag-checkbox {
   width: 18px;
   height: 18px;
-  accent-color: #38bdf8;
+  accent-color: #F2619C;
   cursor: pointer;
 }
 
@@ -450,13 +466,13 @@ export const UI_STYLES = /* css */ `
 .ag-kbd {
   display: inline-block;
   background: #1e293b;
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  border: 1px solid rgba(231, 190, 248, 0.3);
   border-radius: 4px;
   padding: 2px 6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  color: #38bdf8;
+  color: #E7BEF8;
 }
 
 /* ══════════════════════════════════════════════ */

@@ -91,7 +91,7 @@ function initPlayground(): void {
           },
           tooltip: {
             backgroundColor: 'rgba(15, 23, 42, 0.95)',
-            titleColor: '#38bdf8',
+            titleColor: '#F2619C',
             bodyColor: '#f1f5f9',
             borderColor: 'rgba(148, 163, 184, 0.3)',
             borderWidth: 1,
@@ -155,8 +155,8 @@ function initPlayground(): void {
           {
             label: 'Rainfall (mm)',
             data: rainfall,
-            borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.15)',
+            borderColor: '#F2619C',
+            backgroundColor: 'rgba(242, 97, 156, 0.15)',
             fill: true,
             tension: 0.35,
             yAxisID: 'yRain',
@@ -165,8 +165,8 @@ function initPlayground(): void {
           {
             label: 'Temperature (°C)',
             data: temps,
-            borderColor: '#f59e0b',
-            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            borderColor: '#EDE986',
+            backgroundColor: 'rgba(237, 233, 134, 0.1)',
             fill: false,
             tension: 0.35,
             yAxisID: 'yTemp',
@@ -192,7 +192,7 @@ function initPlayground(): void {
             position: 'left',
             grid: { color: 'rgba(148, 163, 184, 0.08)' },
             ticks: {
-              color: '#38bdf8',
+              color: '#F2619C',
               callback: (val) => `${val} mm`,
             },
           },
@@ -201,7 +201,7 @@ function initPlayground(): void {
             position: 'right',
             grid: { drawOnChartArea: false },
             ticks: {
-              color: '#f59e0b',
+              color: '#EDE986',
               callback: (val) => `${val}°C`,
             },
           },
@@ -297,7 +297,7 @@ function initPlayground(): void {
       ctx.stroke();
 
       // Data markers
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#F2619C';
       points.forEach(([x, y]) => {
         ctx.beginPath();
         ctx.arc(x, y, 6, 0, Math.PI * 2);

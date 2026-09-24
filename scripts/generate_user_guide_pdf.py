@@ -97,7 +97,7 @@ def build_pdf(output_path: str, screenshot_path: str):
         fontName='Helvetica',
         fontSize=11,
         leading=15,
-        textColor=colors.HexColor('#0369A1'),
+        textColor=colors.HexColor('#D83B7D'),
         spaceAfter=10,
     )
 
@@ -119,7 +119,7 @@ def build_pdf(output_path: str, screenshot_path: str):
         fontName='Helvetica-Bold',
         fontSize=11,
         leading=14.5,
-        textColor=colors.HexColor('#0284C7'),
+        textColor=colors.HexColor('#D83B7D'),
         spaceBefore=8,
         spaceAfter=4,
         keepWithNext=True,
@@ -178,7 +178,7 @@ def build_pdf(output_path: str, screenshot_path: str):
         'CodeInline',
         parent=table_cell,
         fontName='Courier-Bold',
-        textColor=colors.HexColor('#0284C7'),
+        textColor=colors.HexColor('#D83B7D'),
     )
 
     story = []
@@ -188,7 +188,7 @@ def build_pdf(output_path: str, screenshot_path: str):
     # =========================================================================
     story.append(Paragraph("AuraGraph: Complete User & Beginner's Guide", title_style))
     story.append(Paragraph("Non-Visual Chart Sonification, Spoken Voice Digest & Multimodal Accessibility", subtitle_style))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#0284C7"), spaceAfter=8))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#F2619C"), spaceAfter=8))
 
     story.append(Paragraph("1. Introduction & What is AuraGraph?", h1_style))
     intro_p = (
@@ -207,6 +207,7 @@ def build_pdf(output_path: str, screenshot_path: str):
     key_features_data = [[
         Paragraph(
             "<b>Key Highlights for Users:</b><br/>"
+            "- <b>Curated High-Contrast Visual Palette:</b> Styled in vibrant <i>Raspberry Rose (#F2619C)</i> primary accents, <i>Soft Lilac (#E7BEF8)</i> shape digests, <i>Blueberry Milk (#93ABD9)</i> detail reports, and <i>Lemon Cream (#EDE986)</i> high-visibility key indicators.<br/>"
             "- <b>Dual Ingestion:</b> Sonifies interactive JavaScript web charts (Chart.js, ECharts, Highcharts) AND static raster images (PNG, JPEG, Google Search images, screenshots) via Google Gemini Vision AI.<br/>"
             "- <b>Automatic Chart Type Identification:</b> AuraGraph always explicitly speaks whether a visualization is a <i>bar graph</i>, <i>line graph</i>, <i>pie chart</i>, <i>scatter plot</i>, or <i>area chart</i> before describing the data.<br/>"
             "- <b>⚡ Auto-Play on Detection:</b> Users can enable the Auto-Play toggle in the extension popup or floating bar so that the moment any chart is detected in the browser, the sound overview automatically starts playing hands-free.<br/>"
@@ -216,8 +217,8 @@ def build_pdf(output_path: str, screenshot_path: str):
     ]]
     callout_table = Table(key_features_data, colWidths=[504])
     callout_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#F0F9FF")),
-        ('BORDER', (0, 0), (-1, -1), 0.75, colors.HexColor("#BAE6FD")),
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#FDF2F8")),
+        ('BORDER', (0, 0), (-1, -1), 0.75, colors.HexColor("#FBCFE8")),
         ('PADDING', (0, 0), (-1, -1), 6),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
     ]))
@@ -321,22 +322,22 @@ def build_pdf(output_path: str, screenshot_path: str):
                       "- <b>Yellow / Red (Scan Failed):</b> Indicates server offline or quota limit. Hovering reveals diagnostic tooltip.", table_cell),
         ],
         [
-            Paragraph("<b>[Overview] Button</b><br/>(Blue Highlight)", table_cell_bold),
+            Paragraph("<b>[Overview] Button</b><br/>(Raspberry Rose)", table_cell_bold),
             Paragraph("Primary Action<br/>Shortcut: <code>Space</code>", table_cell),
             Paragraph("<b>Tier 1 Auditory Curve:</b> Sweeps through the entire dataset from start to end in 3-5 seconds. Values are mapped directly to pitch frequency: high peaks sound as high notes, troughs sound as low bass notes. Spatial stereo panning moves sound from the left ear to the right ear.", table_cell),
         ],
         [
-            Paragraph("<b>[Shape] Button</b><br/>(Teal Highlight)", table_cell_bold),
+            Paragraph("<b>[Shape] Button</b><br/>(Soft Lilac)", table_cell_bold),
             Paragraph("Primary Action<br/>Shortcut: <code>S</code>", table_cell),
             Paragraph("<b>Tier 2 Spoken Shape Digest:</b> Speaks a clear voice summary of the curve. <b>Crucially, AuraGraph speaks the graph type first</b> (e.g. <i>'This is a line graph titled Average monthly rainfall...'</i>), followed by overall direction, global maximum position, and key inflection points.", table_cell),
         ],
         [
-            Paragraph("<b>[Details] Button</b><br/>(Cyan Highlight)", table_cell_bold),
+            Paragraph("<b>[Details] Button</b><br/>(Blueberry Milk)", table_cell_bold),
             Paragraph("Primary Action<br/>Shortcut: <code>D</code>", table_cell),
             Paragraph("<b>Tier 3 Detailed Statistical Report:</b> Speaks a comprehensive breakdown. It explicitly announces the graph type first, followed by start value, end value, maximum peak with coordinates, minimum trough, mean average, and net percentage delta.", table_cell),
         ],
         [
-            Paragraph("<b>[Stop] Button</b><br/>(Red Safety)", table_cell_bold),
+            Paragraph("<b>[Stop] Button</b><br/>(Crimson Red)", table_cell_bold),
             Paragraph("Emergency Cutoff<br/>Shortcut: <code>Esc</code>", table_cell),
             Paragraph("<b>Sub-100ms Instant Mute:</b> Immediately stops all Web Audio oscillators and cancels browser speech synthesis, fulfilling WCAG 1.4.2 audio control requirements to prevent audio overlap.", table_cell),
         ],
@@ -344,9 +345,9 @@ def build_pdf(output_path: str, screenshot_path: str):
 
     t_part1 = Table(icons_part1, colWidths=[110, 105, 289])
     t_part1.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#1A1122")),
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#FDF8FC")]),
         ('PADDING', (0, 0), (-1, -1), 4.5),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
@@ -491,9 +492,9 @@ def build_pdf(output_path: str, screenshot_path: str):
 
     tiers_table = Table(tiers_data, colWidths=[75, 125, 304])
     tiers_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#0284C7")),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#D83B7D")),
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#FDF8FC")]),
         ('PADDING', (0, 0), (-1, -1), 5.5),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
@@ -542,9 +543,9 @@ def build_pdf(output_path: str, screenshot_path: str):
 
     types_table = Table(types_data, colWidths=[90, 160, 254])
     types_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#0D9488")),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#7C3AED")),
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#FDF8FC")]),
         ('PADDING', (0, 0), (-1, -1), 5),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))

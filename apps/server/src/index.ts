@@ -87,7 +87,7 @@ app.get('/test', (c) => {
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
+      --accent: #F2619C;
     }
     body {
       margin: 0;
@@ -163,7 +163,7 @@ app.get('/test', (c) => {
   <!-- Non-chart UI Elements (False-Positive Guard Test) -->
   <header>
     <div class="nav-left">
-      <h1 style="font-size: 1.1rem; margin: 0; color: #38bdf8;">📊 Analytics Dashboard</h1>
+      <h1 style="font-size: 1.1rem; margin: 0; color: #F2619C;">📊 Analytics Dashboard</h1>
       <nav style="display: flex; gap: 12px;">
         <a href="#table-sec" style="color: var(--muted); text-decoration: none;">Table</a>
         <a href="#svg-sec" style="color: var(--muted); text-decoration: none;">SVG</a>
@@ -177,7 +177,7 @@ app.get('/test', (c) => {
       <button class="icon-btn" id="btn-bookmark" aria-label="Bookmark">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
       </button>
-      <img class="avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect width='36' height='36' fill='%2338bdf8'/%3E%3C/svg%3E" alt="User Avatar">
+      <img class="avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect width='36' height='36' fill='%23F2619C'/%3E%3C/svg%3E" alt="User Avatar">
     </div>
   </header>
 
@@ -220,14 +220,14 @@ app.get('/test', (c) => {
         <!-- Data Line Series -->
         <polyline
           fill="none"
-          stroke="#38bdf8"
+          stroke="#F2619C"
           stroke-width="3"
           points="80,170 220,130 360,95 500,50"
         />
-        <circle cx="80" cy="170" r="4" fill="#38bdf8"/>
-        <circle cx="220" cy="130" r="4" fill="#38bdf8"/>
-        <circle cx="360" cy="95" r="4" fill="#38bdf8"/>
-        <circle cx="500" cy="50" r="4" fill="#38bdf8"/>
+        <circle cx="80" cy="170" r="4" fill="#F2619C"/>
+        <circle cx="220" cy="130" r="4" fill="#F2619C"/>
+        <circle cx="360" cy="95" r="4" fill="#F2619C"/>
+        <circle cx="500" cy="50" r="4" fill="#F2619C"/>
       </svg>
     </div>
 

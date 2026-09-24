@@ -123,43 +123,43 @@ function injectStyles(): void {
       gap: 6px !important;
       padding: 6px 12px !important;
       background: rgba(15, 23, 42, 0.92) !important;
-      color: #38bdf8 !important;
+      color: #F2619C !important;
       font-size: 12px !important;
       font-weight: 600 !important;
       border-radius: 9999px !important;
-      border: 1px solid rgba(56, 189, 248, 0.4) !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 8px rgba(56, 189, 248, 0.2) !important;
+      border: 1px solid rgba(242, 97, 156, 0.4) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 8px rgba(242, 97, 156, 0.2) !important;
       cursor: pointer !important;
       transition: all 0.2s ease !important;
       user-select: none !important;
     }
     .auragraph-sonify-badge.ai-badge {
-      color: #c084fc !important;
-      border-color: rgba(192, 132, 252, 0.5) !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 8px rgba(192, 132, 252, 0.25) !important;
+      color: #E7BEF8 !important;
+      border-color: rgba(231, 190, 248, 0.5) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 8px rgba(231, 190, 248, 0.25) !important;
     }
     .auragraph-sonify-badge:hover,
     .auragraph-sonify-badge:focus-visible {
       background: #0f172a !important;
       transform: translateY(-1px) scale(1.02) !important;
-      outline: 2px solid #38bdf8 !important;
+      outline: 2px solid #F2619C !important;
       outline-offset: 2px !important;
     }
     .auragraph-sonify-badge.ai-badge:hover {
-      border-color: #c084fc !important;
-      box-shadow: 0 4px 20px rgba(192, 132, 252, 0.5) !important;
-      outline-color: #c084fc !important;
+      border-color: #E7BEF8 !important;
+      box-shadow: 0 4px 20px rgba(231, 190, 248, 0.5) !important;
+      outline-color: #E7BEF8 !important;
     }
     .auragraph-sonify-badge.active {
-      background: rgba(6, 78, 59, 0.95) !important;
-      border-color: #10b981 !important;
-      color: #6ee7b7 !important;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4) !important;
+      background: rgba(242, 97, 156, 0.25) !important;
+      border-color: #F2619C !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 12px rgba(242, 97, 156, 0.4) !important;
     }
     .auragraph-sonify-badge.loading {
       background: rgba(30, 41, 59, 0.95) !important;
-      color: #fde047 !important;
-      border-color: rgba(253, 224, 71, 0.4) !important;
+      color: #EDE986 !important;
+      border-color: rgba(237, 233, 134, 0.4) !important;
       cursor: wait !important;
     }
     .auragraph-relative-parent {
