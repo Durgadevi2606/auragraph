@@ -159,6 +159,25 @@ export const UI_STYLES = /* css */ `
   color: #ffffff;
 }
 
+.ag-btn-autoplay {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.3);
+  font-weight: 600;
+}
+
+.ag-btn-autoplay:hover {
+  background: #334155;
+  color: #f1f5f9;
+}
+
+.ag-btn-autoplay.active {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border-color: #10b981;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+}
+
 /* ── Main Toolbar Row ── */
 .ag-toolbar {
   display: flex;

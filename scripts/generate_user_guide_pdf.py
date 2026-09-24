@@ -209,6 +209,7 @@ def build_pdf(output_path: str, screenshot_path: str):
             "<b>Key Highlights for Users:</b><br/>"
             "- <b>Dual Ingestion:</b> Sonifies interactive JavaScript web charts (Chart.js, ECharts, Highcharts) AND static raster images (PNG, JPEG, Google Search images, screenshots) via Google Gemini Vision AI.<br/>"
             "- <b>Automatic Chart Type Identification:</b> AuraGraph always explicitly speaks whether a visualization is a <i>bar graph</i>, <i>line graph</i>, <i>pie chart</i>, <i>scatter plot</i>, or <i>area chart</i> before describing the data.<br/>"
+            "- <b>⚡ Auto-Play on Detection:</b> Users can enable the Auto-Play toggle in the extension popup or floating bar so that the moment any chart is detected in the browser, the sound overview automatically starts playing hands-free.<br/>"
             "- <b>WCAG 2.1 AA Compliance:</b> Instant audio cutoff (&lt;100ms), screen reader live regions, roving tabindex, and full keyboard operability.",
             callout_style
         )
@@ -374,6 +375,11 @@ def build_pdf(output_path: str, screenshot_path: str):
             Paragraph("<b>Accessible Table & CSV:</b> Toggles an accessible semantic HTML table with <code>&lt;th scope='col'&gt;</code> headers and provides a one-click CSV export button for offline spreadsheet inspection.", table_cell),
         ],
         [
+            Paragraph("<b>[Auto-Play] Toggle</b><br/>(Toolbar & Popup)", table_cell_bold),
+            Paragraph("Control Bar / Popup<br/>Shortcut: <code>Shift + A</code>", table_cell),
+            Paragraph("<b>Auto-Play on Detection:</b> When switched ON, AuraGraph automatically plays the Tier 1 sound overview as soon as a graph is detected on the page or when an image is scanned with Vision AI--hands-free!", table_cell),
+        ],
+        [
             Paragraph("<b>Speed Slider</b><br/>(e.g. 0.50x)", table_cell_bold),
             Paragraph("Slider Bar<br/>Shortcut: <code>[ / ]</code>", table_cell),
             Paragraph("<b>Tempo Control:</b> Dynamically scales playback speed from 0.50x (slow analytical inspection) up to 3.00x (rapid scanning) with live visual and vocal confirmation.", table_cell),
@@ -419,8 +425,8 @@ def build_pdf(output_path: str, screenshot_path: str):
         ],
         [
             Paragraph("<b>Phase 2: Instant Gist (Tier 1)</b>", table_cell_bold),
-            Paragraph("Press <b>Space</b>. In 3 to 5 seconds, an audio pitch curve sweeps from your left ear to your right ear. "
-                      "You immediately perceive whether the line ascends, plunges, forms a U-shape, or fluctuates wildly without looking.", table_cell),
+            Paragraph("Press <b>Space</b> (or if <b>Auto-Play</b> toggle is ON, audio starts automatically upon detection!). "
+                      "In 3 to 5 seconds, an audio pitch curve sweeps from your left ear to your right ear, giving an instant mental image.", table_cell),
         ],
         [
             Paragraph("<b>Phase 3: Spoken Understanding (Tier 2)</b>", table_cell_bold),
@@ -599,6 +605,12 @@ def build_pdf(output_path: str, screenshot_path: str):
             Paragraph("<code>Escape</code>", table_cell),
             Paragraph("Two-Finger Tap or 'Stop'", table_cell),
             Paragraph("Mutes all audio oscillators and cancels speech in &lt;100ms.", table_cell),
+        ],
+        [
+            Paragraph("<b>Toggle Auto-Play</b>", table_cell_bold),
+            Paragraph("<code>Shift + A</code>", table_cell),
+            Paragraph("Tap 'Auto-Play' button / switch", table_cell),
+            Paragraph("Toggles automatic sound overview playback on chart detection.", table_cell),
         ],
         [
             Paragraph("<b>Speed Adjustment</b>", table_cell_bold),

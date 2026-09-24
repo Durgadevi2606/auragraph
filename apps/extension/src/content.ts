@@ -37,6 +37,57 @@ interface DetectedItem {
 const detectedItems: Map<HTMLElement, DetectedItem> = new Map();
 let itemCounter = 0;
 
+let autoPlayOverview = false;
+let hasAutoPlayedChart = false;
+
+async function initAutoPlayPref(): Promise<void> {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const data = await chrome.storage.local.get(['autoPlayOverview']);
+      if (typeof data.autoPlayOverview === 'boolean') {
+        autoPlayOverview = data.autoPlayOverview;
+      }
+    } else {
+      autoPlayOverview = localStorage.getItem('auragraph.autoPlayOverview') === 'true';
+    }
+  } catch {
+    // Ignore
+  }
+}
+void initAutoPlayPref();
+
+if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.autoPlayOverview) {
+      autoPlayOverview = !!changes.autoPlayOverview.newValue;
+    }
+  });
+}
+
+function tryAutoPlayOverview(instance: AuraGraphInstance, title?: string): void {
+  if (!autoPlayOverview) return;
+  if (hasAutoPlayedChart) return;
+  hasAutoPlayedChart = true;
+
+  console.log('[AuraGraph AutoPlay] Triggering overview on detected chart:', title);
+  announceAssertive(`Auto-playing sound overview for detected chart: ${title || 'Chart'}. Press Escape to stop.`);
+
+  const startPlay = () => {
+    instance.playOverview().catch((err) => {
+      console.log('[AuraGraph AutoPlay] AudioContext requires user gesture:', err);
+      const unlockAndPlay = () => {
+        instance.playOverview().catch(() => {});
+        window.removeEventListener('click', unlockAndPlay, true);
+        window.removeEventListener('keydown', unlockAndPlay, true);
+      };
+      window.addEventListener('click', unlockAndPlay, true);
+      window.addEventListener('keydown', unlockAndPlay, true);
+    });
+  };
+
+  setTimeout(startPlay, 450);
+}
+
 async function getProxyUrl(): Promise<string> {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
@@ -321,6 +372,7 @@ async function sonifyImageWithAi(entry: DetectedItem, srcUrlOverride?: string): 
     // Announce to screen reader
     announceAssertive(`AuraGraph attached to image chart: ${json.data.title}. Press Space to play overview, or arrow keys to step.`);
     notifyBackground();
+    tryAutoPlayOverview(instance, json.data.title);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn('[AuraGraph Vision AI] Error:', msg);
@@ -352,6 +404,7 @@ function activateDomChart(entry: DetectedItem): void {
 
     announceAssertive('AuraGraph attached to chart. Press Space to play overview, L for landmarks, or arrow keys to step.');
     notifyBackground();
+    tryAutoPlayOverview(instance, instance.model.title);
   } catch (err) {
     console.warn('[AuraGraph Extension] Failed to attach:', err);
     entry.badge.textContent = '⚠️ Could not sonify';
@@ -451,6 +504,12 @@ function scanPage(): void {
     }
     if (canSonifyDom(el)) {
       mountBadge(el, false);
+      if (autoPlayOverview && !hasAutoPlayedChart) {
+        const entry = detectedItems.get(el);
+        if (entry && !entry.instance) {
+          activateDomChart(entry);
+        }
+      }
     }
   }
 
@@ -511,6 +570,21 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
         count: detectedItems.size,
         activeCount: Array.from(detectedItems.values()).filter((c) => c.instance !== null).length,
       });
+    } else if (message.type === 'SET_AUTOPLAY') {
+      autoPlayOverview = !!message.enabled;
+      try {
+        localStorage.setItem('auragraph.autoPlayOverview', String(autoPlayOverview));
+      } catch {}
+      if (autoPlayOverview && !hasAutoPlayedChart) {
+        const firstActive = Array.from(detectedItems.values()).find((i) => i.instance !== null);
+        if (firstActive?.instance) {
+          tryAutoPlayOverview(firstActive.instance, firstActive.instance.model.title);
+        } else {
+          const firstDom = Array.from(detectedItems.values()).find((i) => !i.isImage);
+          if (firstDom) activateDomChart(firstDom);
+        }
+      }
+      sendResponse({ success: true, autoPlayOverview });
     } else if (message.type === 'SONIFY_ALL') {
       for (const entry of detectedItems.values()) {
         if (entry.isImage) sonifyImageWithAi(entry);

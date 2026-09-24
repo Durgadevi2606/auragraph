@@ -73,6 +73,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Load saved Auto-Play Overview setting
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    chrome.storage.local.get(['autoPlayOverview'], (data) => {
+      const toggle = document.getElementById('toggle-autoplay') as HTMLInputElement;
+      if (toggle) {
+        toggle.checked = !!data.autoPlayOverview;
+      }
+    });
+  }
+
+  // Handle Auto-Play toggle change
+  document.getElementById('toggle-autoplay')?.addEventListener('change', async (e) => {
+    const checked = (e.target as HTMLInputElement).checked;
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      chrome.storage.local.set({ autoPlayOverview: checked });
+    }
+    const tab = await getActiveTab();
+    if (tab?.id) {
+      chrome.tabs.sendMessage(tab.id, { type: 'SET_AUTOPLAY', enabled: checked }).catch(() => {});
+    }
+  });
+
   // Load saved Vision AI Proxy URL
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     chrome.storage.local.get(['proxyUrl'], (data) => {

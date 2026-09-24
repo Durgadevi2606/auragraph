@@ -183,6 +183,15 @@ export function showSettingsDialog(
             />
             <span><strong>Calm Mode</strong> (Muted high frequencies for sensory comfort)</span>
           </label>
+
+          <label class="ag-checkbox-label">
+            <input
+              type="checkbox"
+              id="ag-opt-autoplay"
+              class="ag-checkbox"
+            />
+            <span><strong>⚡ Auto-Play on Detection</strong> (Automatically plays sound overview when a chart is detected)</span>
+          </label>
         </div>
       </div>
 
@@ -210,6 +219,21 @@ export function showSettingsDialog(
   const droneCheck = backdrop.querySelector<HTMLInputElement>('#ag-opt-drone');
   const monoSafeCheck = backdrop.querySelector<HTMLInputElement>('#ag-opt-monosafe');
   const calmCheck = backdrop.querySelector<HTMLInputElement>('#ag-opt-calm');
+  const autoPlayCheck = backdrop.querySelector<HTMLInputElement>('#ag-opt-autoplay');
+
+  if (autoPlayCheck) {
+    try {
+      autoPlayCheck.checked = localStorage.getItem('auragraph.autoPlayOverview') === 'true';
+    } catch {}
+    const gChrome = (globalThis as unknown as { chrome?: { storage?: { local?: { get: (keys: string[], cb: (res: Record<string, unknown>) => void) => void; set: (data: Record<string, unknown>) => void } } } }).chrome;
+    if (gChrome?.storage?.local) {
+      gChrome.storage.local.get(['autoPlayOverview'], (res) => {
+        if (typeof res?.autoPlayOverview === 'boolean') {
+          autoPlayCheck.checked = res.autoPlayOverview;
+        }
+      });
+    }
+  }
 
   // Dynamic slider indicators
   volumeSlider?.addEventListener('input', () => {
@@ -238,6 +262,17 @@ export function showSettingsDialog(
     const drone = droneCheck?.checked ?? currentPrefs.audio.referenceDrone;
     const monoSafe = monoSafeCheck?.checked ?? currentPrefs.audio.monoSafe;
     const calmMode = calmCheck?.checked ?? currentPrefs.audio.calmMode;
+
+    if (autoPlayCheck) {
+      const isAuto = autoPlayCheck.checked;
+      try {
+        localStorage.setItem('auragraph.autoPlayOverview', String(isAuto));
+        const gChrome = (globalThis as unknown as { chrome?: { storage?: { local?: { set: (data: Record<string, unknown>) => void } } } }).chrome;
+        if (gChrome?.storage?.local) {
+          gChrome.storage.local.set({ autoPlayOverview: isAuto });
+        }
+      } catch {}
+    }
 
     instance.updatePreferences({
       audio: {

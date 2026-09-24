@@ -195,6 +195,55 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #334155;
+      transition: .2s;
+      border-radius: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #f1f5f9;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      border-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
     .footer {
       display: flex;
       align-items: center;
@@ -240,6 +289,24 @@
     <button id="btn-rescan" class="btn-secondary" type="button">
       🔄 Re-scan Page
     </button>
+  </div>
+
+  <div class="card" style="padding: 12px 14px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+      <div>
+        <div style="font-size: 13px; font-weight: 700; color: #f1f5f9; display: flex; align-items: center; gap: 5px;">
+          <span>⚡</span>
+          <span>Auto-Play Overview</span>
+        </div>
+        <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
+          Automatically play sound overview when a chart is detected in browser
+        </div>
+      </div>
+      <label class="switch" title="Toggle Auto-Play on Detection">
+        <input type="checkbox" id="toggle-autoplay" aria-label="Auto-Play Overview on Detection">
+        <span class="slider"></span>
+      </label>
+    </div>
   </div>
 
   <div class="card">

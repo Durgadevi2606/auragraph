@@ -116,6 +116,9 @@ export function mountControlBar(
       <button type="button" class="ag-btn ag-btn-table" aria-label="Toggle accessible data table (T)">
         ▤ Data Table
       </button>
+      <button type="button" class="ag-btn ag-btn-autoplay" aria-label="Toggle auto-play overview on chart detection" aria-pressed="false" title="Auto-play overview when a chart is detected">
+        ⚡ Auto-Play: Off
+      </button>
 
       <!-- Speed Control -->
       <div class="ag-speed-group">
@@ -238,6 +241,52 @@ export function mountControlBar(
       table.style.display = 'none';
       mirrorText.innerHTML = 'Data table hidden.';
     }
+  });
+
+  const autoPlayBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-autoplay');
+  let isAutoPlay = false;
+  try {
+    isAutoPlay = localStorage.getItem('auragraph.autoPlayOverview') === 'true';
+  } catch {}
+
+  const syncAutoPlayUI = () => {
+    if (!autoPlayBtn) return;
+    if (isAutoPlay) {
+      autoPlayBtn.classList.add('active');
+      autoPlayBtn.setAttribute('aria-pressed', 'true');
+      autoPlayBtn.innerHTML = '⚡ Auto-Play: On';
+    } else {
+      autoPlayBtn.classList.remove('active');
+      autoPlayBtn.setAttribute('aria-pressed', 'false');
+      autoPlayBtn.innerHTML = '⚡ Auto-Play: Off';
+    }
+  };
+  syncAutoPlayUI();
+
+  const gChrome = (globalThis as unknown as { chrome?: { storage?: { local?: { get: (keys: string[], cb: (res: Record<string, unknown>) => void) => void; set: (data: Record<string, unknown>) => void } } } }).chrome;
+  if (gChrome?.storage?.local) {
+    gChrome.storage.local.get(['autoPlayOverview'], (res) => {
+      if (typeof res?.autoPlayOverview === 'boolean') {
+        isAutoPlay = res.autoPlayOverview;
+        syncAutoPlayUI();
+      }
+    });
+  }
+
+  autoPlayBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    isAutoPlay = !isAutoPlay;
+    try {
+      localStorage.setItem('auragraph.autoPlayOverview', String(isAutoPlay));
+      if (gChrome?.storage?.local) {
+        gChrome.storage.local.set({ autoPlayOverview: isAutoPlay });
+      }
+    } catch {}
+    syncAutoPlayUI();
+    mirrorText.innerHTML = isAutoPlay
+      ? '⚡ Auto-play enabled: sound overview will play automatically on chart detection.'
+      : 'Auto-play disabled.';
   });
 
   helpBtn.addEventListener('click', (e) => {
