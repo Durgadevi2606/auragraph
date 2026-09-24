@@ -262,6 +262,14 @@ function isChartImage(img: HTMLImageElement): boolean {
 /** Convert image to base64 string via canvas with optimization */
 function imageToBase64(img: HTMLImageElement): { data: string; mimeType: string } | null {
   try {
+    // If the image already has a data URI source (e.g. Google Images preview), extract directly
+    const src = img.currentSrc || img.src;
+    if (src && src.startsWith('data:')) {
+      const parts = src.split(',');
+      const match = parts[0]?.match(/:(.*?);/);
+      return { data: parts[1] || '', mimeType: match?.[1] || 'image/png' };
+    }
+
     const canvas = document.createElement('canvas');
     let width = img.naturalWidth || img.width || 600;
     let height = img.naturalHeight || img.height || 400;
