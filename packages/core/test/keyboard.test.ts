@@ -98,8 +98,11 @@ describe('Keyboard Controller (AG-19)', () => {
   it('dispatches single-character action shortcuts', () => {
     const unbind = bindKeyboardController(container, actions);
 
-    fireKey(container, 'l');
+    fireKey(container, 's');
     expect(actions.onPlayDigest).toHaveBeenCalledTimes(1);
+
+    fireKey(container, 'l');
+    expect(actions.onPlayDigest).toHaveBeenCalledTimes(2);
 
     fireKey(container, 'x');
     expect(actions.onSpeakContext).toHaveBeenCalledTimes(1);
@@ -168,9 +171,9 @@ describe('Keyboard Controller (AG-19)', () => {
       expect(preventedSpace).toBe(false);
 
       // Letter keys should type into input, not trigger shortcuts
-      const preventedL = fireKey(input, 'l');
+      const preventedS = fireKey(input, 's');
       expect(actions.onPlayDigest).not.toHaveBeenCalled();
-      expect(preventedL).toBe(false);
+      expect(preventedS).toBe(false);
 
       // Escape should still work to exit
       const preventedEsc = fireKey(input, 'Escape');

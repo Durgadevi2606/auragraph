@@ -33,6 +33,26 @@ export function mountControlBar(
 ): AuraGraphUIHandle {
   const host = document.createElement('div');
   host.className = 'auragraph-ui-host';
+
+  // Prevent ALL click events from propagating to parent <a> tags
+  // (critical when the control bar is mounted inside anchor-wrapped images, e.g. Google Images)
+  host.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  host.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+  });
+  host.addEventListener('mouseup', (e) => {
+    e.stopPropagation();
+  });
+  host.addEventListener('keydown', (e) => {
+    // Prevent Space/Enter from triggering parent anchor navigation
+    if ((e as KeyboardEvent).key === ' ' || (e as KeyboardEvent).key === 'Enter') {
+      e.stopPropagation();
+    }
+  });
+
   const shadow = host.attachShadow({ mode: 'open' });
 
   // 1. Inject Styles
@@ -75,20 +95,23 @@ export function mountControlBar(
 
     <!-- Main Toolbar -->
     <div class="ag-toolbar">
-      <button type="button" class="ag-btn ag-btn-primary ag-btn-play" aria-label="Play continuous audio overview (Space)">
+      <button type="button" class="ag-btn ag-btn-primary ag-btn-play" aria-label="Tier 1: Play pure-sound overview (Space)">
         ▶ Overview
+      </button>
+      <button type="button" class="ag-btn ag-btn-secondary ag-btn-digest ag-btn-marks" aria-label="Tier 2: Shape and landmark voice digest (S)">
+        📝 Shape
+      </button>
+      <button type="button" class="ag-btn ag-btn-secondary ag-btn-details" aria-label="Tier 3: Detailed coordinate description (D)">
+        📊 Details
+      </button>
+      <button type="button" class="ag-btn ag-btn-danger ag-btn-stop" aria-label="Stop audio (Escape)">
+        ⏹ Stop
       </button>
       <button type="button" class="ag-btn ag-btn-prev" aria-label="Step to previous data point (Left Arrow)">
         ◀ Prev
       </button>
       <button type="button" class="ag-btn ag-btn-next" aria-label="Step to next data point (Right Arrow)">
         Next ▶
-      </button>
-      <button type="button" class="ag-btn ag-btn-danger ag-btn-stop" aria-label="Stop audio (Escape)">
-        ⏹ Stop
-      </button>
-      <button type="button" class="ag-btn ag-btn-marks" aria-label="Play landmark digest (L)">
-        ⚑ Landmarks
       </button>
       <button type="button" class="ag-btn ag-btn-table" aria-label="Toggle accessible data table (T)">
         ▤ Data Table
@@ -131,7 +154,7 @@ export function mountControlBar(
     <!-- Live Announcement Mirror & Provenance -->
     <div class="ag-mirror" aria-live="off">
       <div class="ag-mirror-text">
-        Ready · Press <strong>Space</strong> for overview, <strong>Arrows</strong> to navigate data points
+        Ready · <strong>Space</strong> for sound overview · <strong>S</strong> for shape digest · <strong>D</strong> for details · <strong>Arrows</strong> to navigate
       </div>
       <div class="ag-provenance-badge">
         ${provenanceLabel}
@@ -143,10 +166,11 @@ export function mountControlBar(
 
   // 3. Query Elements
   const playBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-play')!;
+  const digestBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-digest')!;
+  const detailsBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-details')!;
   const prevBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-prev');
   const nextBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-next');
   const stopBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-stop')!;
-  const marksBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-marks')!;
   const tableBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-table')!;
   const helpBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-help')!;
   const settingsBtn = shadow.querySelector<HTMLButtonElement>('.ag-btn-settings')!;
@@ -156,7 +180,9 @@ export function mountControlBar(
   const seriesPills = shadow.querySelectorAll<HTMLButtonElement>('.ag-series-pill');
 
   // 4. Wire Action Listeners
-  playBtn.addEventListener('click', () => {
+  playBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (instance.status === 'playing') {
       instance.pause();
     } else {
@@ -164,23 +190,43 @@ export function mountControlBar(
     }
   });
 
-  prevBtn?.addEventListener('click', () => {
-    instance.previous();
-  });
-
-  nextBtn?.addEventListener('click', () => {
-    instance.next();
-  });
-
-  stopBtn.addEventListener('click', () => {
-    instance.stop();
-  });
-
-  marksBtn.addEventListener('click', () => {
+  // Tier 2: Shape Voice Explanation
+  digestBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mirrorText.innerHTML = 'Speaking curve shape explanation...';
     void instance.playDigest();
   });
 
-  tableBtn.addEventListener('click', () => {
+  // Tier 3: Detailed Coordinate & Statistical Description
+  detailsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mirrorText.innerHTML = 'Speaking detailed coordinates & statistics...';
+    instance.speakDetailedSummary();
+  });
+
+  prevBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    instance.previous();
+  });
+
+  nextBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    instance.next();
+  });
+
+  stopBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    instance.stop();
+  });
+
+  tableBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const table = instance.getTable();
     const isHidden = table.hasAttribute('hidden') || table.style.display === 'none';
     if (isHidden) {
@@ -194,11 +240,15 @@ export function mountControlBar(
     }
   });
 
-  helpBtn.addEventListener('click', () => {
+  helpBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     showHelpDialog(shadow, helpBtn);
   });
 
-  settingsBtn.addEventListener('click', () => {
+  settingsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     showSettingsDialog(shadow, instance, settingsBtn);
   });
 
@@ -209,7 +259,9 @@ export function mountControlBar(
   });
 
   seriesPills.forEach((pill) => {
-    pill.addEventListener('click', () => {
+    pill.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       seriesPills.forEach((p) => p.classList.remove('active'));
       pill.classList.add('active');
       const sIndex = Number(pill.getAttribute('data-series'));

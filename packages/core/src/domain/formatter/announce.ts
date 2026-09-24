@@ -10,6 +10,8 @@ import type {
   Landmark,
   LandmarkType,
   Provenance,
+  Series,
+  SeriesStats,
   Verbosity,
 } from '../model/types';
 
@@ -69,12 +71,105 @@ export function formatPointAnnouncement(point: DataPoint, options?: FormatPointO
 }
 
 /**
+ * Formats a detailed Tier 3 point announcement with full context.
+ * Includes: X value, Y value, landmark status, position %, change from previous point.
+ */
+export interface FormatDetailedPointOptions {
+  readonly seriesName: string;
+  readonly unit?: string | null;
+  readonly landmark?: Landmark | null;
+  readonly totalPoints: number;
+  readonly pointIndex: number;
+  readonly previousPoint?: DataPoint | null;
+  readonly stats?: SeriesStats | null;
+}
+
+export function formatDetailedPoint(point: DataPoint, options: FormatDetailedPointOptions): string {
+  const xStr = point.xLabel ?? String(point.x);
+  const yStr = point.y !== null ? (point.yLabel ?? String(point.y)) : 'no data';
+  const unitStr = options.unit ? ` ${options.unit}` : '';
+  const idx = options.pointIndex + 1;
+  const total = options.totalPoints;
+  const pct = Math.round((options.pointIndex / Math.max(1, total - 1)) * 100);
+
+  const parts: string[] = [];
+
+  // 1. X-value first (anchor)
+  parts.push(xStr);
+
+  // 2. Y-value with unit
+  parts.push(`${yStr}${unitStr}`);
+
+  // 3. Landmark status
+  if (options.landmark) {
+    parts.push(LANDMARK_NAMES[options.landmark.type]);
+  }
+
+  // 4. Position context
+  parts.push(`Point ${idx} of ${total}, ${pct}% through the data`);
+
+  // 5. Change from previous point
+  if (options.previousPoint && options.previousPoint.y !== null && point.y !== null) {
+    const prevY = options.previousPoint.y;
+    const currY = point.y;
+    const diff = currY - prevY;
+    const absDiff = Math.abs(diff);
+    const pctChange = prevY !== 0 ? Math.round((diff / Math.abs(prevY)) * 100) : 0;
+
+    if (absDiff > 0.001) {
+      const direction = diff > 0 ? 'Up' : 'Down';
+      parts.push(`${direction} ${absDiff.toFixed(1)}${unitStr} from previous${pctChange !== 0 ? ` (${Math.abs(pctChange)}%)` : ''}`);
+    } else {
+      parts.push('Unchanged from previous');
+    }
+  }
+
+  // 6. Extreme context
+  if (options.stats && point.y !== null) {
+    if (point.y === options.stats.max) {
+      parts.push('This is the highest value in the dataset');
+    } else if (point.y === options.stats.min) {
+      parts.push('This is the lowest value in the dataset');
+    }
+  }
+
+  return parts.join('. ') + '.';
+}
+
+/**
+ * Formats a Tier 2 shape + landmark digest speech announcement.
+ * Combines the shape synopsis with a landmark-by-landmark walkthrough.
+ */
+export function formatShapeDigest(
+  series: Series,
+  shapeSynopsis: string,
+  landmarks: readonly Landmark[],
+): string {
+  const parts: string[] = [shapeSynopsis];
+
+  if (landmarks.length > 0) {
+    parts.push(`There are ${landmarks.length} notable points:`);
+    for (const lm of landmarks) {
+      const pt = series.points[lm.pointIndex];
+      if (pt) {
+        const tag = formatLandmarkTag(lm, pt, series.unit);
+        parts.push(tag);
+      }
+    }
+  } else {
+    parts.push('No significant landmarks detected in this series.');
+  }
+
+  return parts.join(' ');
+}
+
+/**
  * Formats the Tier 0 Context Preamble per AG-SDS-003 §4.1.
  *
  * Template:
  * "{chart type} chart. {n_series} series: {names}. X axis: {x_label}, {x_min} to {x_max}, {n} points{, granularity}.
  *  Y axis: {y_label}, {y_min} to {y_max} {unit}. {gap_clause}{provenance_clause}
- *  Press Space for overview, arrows to explore, question mark for help."
+ *  Press Space for overview, S for shape digest, D for details, arrows to explore."
  */
 export function formatPreamble(
   model: ChartModel,
@@ -137,7 +232,7 @@ export function formatPreamble(
     `${capitalize(chartType)} chart. ${nSeries} series: ${seriesNames}. ` +
     `X axis: ${xLabel}, ${xMinStr} to ${xMaxStr}, ${nPoints} points${granStr}. ` +
     `Y axis: ${yLabel}, ${yRangeStr}${yUnit}. ${gapClause}${provClause}` +
-    `Press Space for overview, arrows to explore, question mark for help.`
+    `Press Space for overview, S for shape digest, D for details, arrows to explore.`
   );
 }
 
@@ -160,3 +255,4 @@ function capitalize(s: string): string {
   if (!s) return '';
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+

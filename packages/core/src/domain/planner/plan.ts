@@ -22,6 +22,7 @@ import { DEFAULT_PREFERENCES } from '../model/types';
 import { analyzeModel } from '../analysis/analyze';
 import { computeStats } from '../analysis/stats';
 import { detectLandmarks } from '../analysis/landmarks';
+import { analyzeShape } from '../analysis/shape';
 import { lttb } from '../analysis/lttb';
 import {
   calculateOverviewTiming,
@@ -31,7 +32,7 @@ import {
   midiToFrequency,
   valueToMidi,
 } from '../mapping';
-import { formatLandmarkTag, formatPointAnnouncement, formatPreamble } from '../formatter/announce';
+import { formatDetailedPoint, formatLandmarkTag, formatPointAnnouncement, formatPreamble, formatShapeDigest } from '../formatter/announce';
 
 export interface PlanOptions {
   /** Active point index for Tier 3 (defaults to 0) */
@@ -288,7 +289,9 @@ function buildTier1Plan(
         const lm = sLandmarks.find((l) => l.pointIndex === pt.index);
 
         let earconId = lm ? lm.earconId : null;
-        if (isCalm && earconId && lm?.type !== 'global-max' && lm?.type !== 'global-min') {
+        // In Tier 1 Sound Overview, keep only global-max, global-min, and null gaps.
+        // Intermediate landmarks do not play distracting percussion so the pitch curve is pure.
+        if (lm?.type !== 'global-max' && lm?.type !== 'global-min') {
           earconId = null;
         }
 
@@ -397,7 +400,9 @@ function buildTier1Plan(
         const landmark = landmarkMap.get(pt.index);
 
         let earconId = landmark ? landmark.earconId : null;
-        if (isCalm && earconId && landmark?.type !== 'global-max' && landmark?.type !== 'global-min') {
+        // In Tier 1 Sound Overview, keep only global-max, global-min, and null gaps.
+        // Intermediate landmarks do not play distracting percussion so the pitch curve is pure.
+        if (landmark?.type !== 'global-max' && landmark?.type !== 'global-min') {
           earconId = null;
         }
 
@@ -438,7 +443,8 @@ function buildTier1Plan(
 }
 
 /**
- * Tier 2 — Landmark Digest (AG-SDS-003 §4.3)
+ * Tier 2 — Shape & Landmark Digest (AG-SDS-003 §4.3)
+ * Plays earcon markers and voice tags at each detected landmark.
  */
 function buildTier2Plan(
   planId: string,
@@ -451,7 +457,6 @@ function buildTier2Plan(
   const events: AudioEvent[] = [];
   const speech: SpeechEvent[] = [];
   const slotDuration = 600; // 600ms per landmark in digest
-
   const totalPoints = series.points.length;
   const voiceReg = getVoiceRegister(series.voiceId, false);
 
@@ -509,7 +514,9 @@ function buildTier2Plan(
 }
 
 /**
- * Tier 3 — Point Inspector (AG-SDS-003 §4.4)
+ * Tier 3 — Detailed Coordinate Inspector (AG-SDS-003 §4.4)
+ * Provides rich voice narration with X/Y coordinates, % change from previous,
+ * landmark context, and position within the dataset.
  */
 function buildTier3Plan(
   planId: string,
@@ -567,18 +574,29 @@ function buildTier3Plan(
     sourcePointIndex: pt.index,
   };
 
-  // Screen reader mode announces with 0ms offset; standalone mode delays tone or speech by 250ms
+  // Use the rich detailed point formatter for Tier 3
   const isStandalone = prefs.speech.mode === 'standalone';
   const speechOffset = isStandalone ? 250 : 0;
 
-  const speechText = formatPointAnnouncement(pt, {
-    seriesName: series.name,
-    unit: series.unit,
-    landmark,
-    totalPoints: n,
-    pointIndex: pt.index,
-    verbosity: prefs.speech.verbosity,
-  });
+  const speechText =
+    prefs.speech.verbosity === 'verbose'
+      ? formatDetailedPoint(pt, {
+          seriesName: series.name,
+          unit: series.unit ?? null,
+          landmark,
+          totalPoints: n,
+          pointIndex: pt.index,
+          previousPoint: prevPt ?? null,
+          stats,
+        })
+      : formatPointAnnouncement(pt, {
+          seriesName: series.name,
+          unit: series.unit,
+          landmark,
+          totalPoints: n,
+          pointIndex: pt.index,
+          verbosity: prefs.speech.verbosity,
+        });
 
   const speech: SpeechEvent[] = [
     {

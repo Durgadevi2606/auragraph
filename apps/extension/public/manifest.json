@@ -8,6 +8,10 @@
     "contextMenus",
     "storage"
   ],
+  "host_permissions": [
+    "http://localhost:8787/*",
+    "http://127.0.0.1:8787/*"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "AuraGraph Sonifier",

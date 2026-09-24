@@ -30,8 +30,9 @@ import {
 } from './shell/prefs/index.js';
 import { parseChartModel } from './domain/model/validate.js';
 import { analyzeModel } from './domain/analysis/index.js';
+import { analyzeShape } from './domain/analysis/shape.js';
 import { buildPlan } from './domain/planner/plan.js';
-import { formatPreamble } from './domain/formatter/announce.js';
+import { formatPreamble, formatShapeDigest } from './domain/formatter/announce.js';
 import {
   createCursor,
   moveNext,
@@ -414,34 +415,52 @@ export class AuraGraphInstance {
    */
   async playDigest(): Promise<void> {
     try {
-      this.ensureAudioEngine();
-      if (!this.scheduler || !this.bus) return;
-
       this.stop();
       const prevTier2 = this.tierState.currentTier;
       this.tierState = transitionTier(this.tierState, { type: 'TRIGGER_LANDMARKS' });
       this._status = 'playing';
       this.emitTierChange(prevTier2);
 
-      const plan = buildPlan(this._model, 2, this.prefs, { analysis: this.analysis });
-      this.announce('Playing landmark digest', { priority: 'polite' });
+      const s = this._model.series[this.cursor.seriesIndex] || this._model.series[0];
+      const stats = s ? this.analysis.stats.get(s.id) : undefined;
+      const lms = s ? this.analysis.landmarks.filter((lm) => lm.seriesId === s.id) : [];
 
-      this.scheduler.start(plan, {
-        onComplete: () => {
-          const prevTier3 = this.tierState.currentTier;
-          this.tierState = transitionTier(this.tierState, {
-            type: 'PLAYBACK_ENDED',
-          });
-          this._status = 'ready';
-          this.emitTierChange(prevTier3);
-          const endEv: PlaybackEndEvent = { tier: 2, completed: true };
-          this.options.onPlaybackEnd?.(endEv);
-          this.emit('playbackend', endEv);
-        },
+      let shapeText = '';
+      if (s && stats) {
+        const shape = analyzeShape(s, stats, lms);
+        shapeText = formatShapeDigest(s, shape.synopsis, lms);
+      }
+
+      const announcement = shapeText
+        ? `Playing landmark digest. ${shapeText}`
+        : 'Playing landmark digest. No landmarks detected.';
+
+      // 1. Announce to live regions for screen readers
+      this.announce(announcement, { priority: 'polite' });
+      this.a11yTree.regions.announcePolite(announcement);
+
+      // 2. Speak aloud via Web Speech API so user hears the voice explanation instead of musical notes
+      this.speakAloud(shapeText || announcement, () => {
+        const prevTier3 = this.tierState.currentTier;
+        this.tierState = transitionTier(this.tierState, {
+          type: 'PLAYBACK_ENDED',
+        });
+        this._status = 'ready';
+        this.emitTierChange(prevTier3);
+        const endEv: PlaybackEndEvent = { tier: 2, completed: true };
+        this.options.onPlaybackEnd?.(endEv);
+        this.emit('playbackend', endEv);
       });
     } catch (err) {
       this.handleError(err);
     }
+  }
+
+  /**
+   * Tier 2: Spoken voice explanation of curve shape.
+   */
+  speakShapeDigest(): void {
+    void this.playDigest();
   }
 
   /**
@@ -453,6 +472,13 @@ export class AuraGraphInstance {
       this._status = 'paused';
       this.activeDrone?.stop();
       this.activeDrone = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.pause();
+      } catch {
+        // Ignore
+      }
     }
   }
 
@@ -471,6 +497,14 @@ export class AuraGraphInstance {
     if (this.bus) {
       this.bus.stopAll();
     }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+    this.speechSynth.cancel();
 
     const wasPlaying = this._status === 'playing';
     this.tierState = transitionTier(this.tierState, { type: 'ESCAPE' });
@@ -971,8 +1005,8 @@ export class AuraGraphInstance {
         toggleAccessibleTable(this.a11yTree.tableElement, this.a11yTree.chartElement);
       },
       onDescribe: () => {
-        const text = this.getTextSummary();
-        this.a11yTree.regions.announcePolite(text);
+        // Tier 3: Detailed coordinate summary with peak, min, coordinates
+        this.speakDetailedSummary();
       },
       onSpeedUp: () => {
         const nextSpeed = Math.min(3.0, Math.round((this.prefs.audio.speed + 0.25) * 100) / 100);
@@ -994,10 +1028,115 @@ export class AuraGraphInstance {
       },
       onHelp: () => {
         this.a11yTree.regions.announcePolite(
-          'Keyboard shortcuts: Space for overview, arrows to explore, L for landmarks, T for table, Escape to exit.',
+          'Keyboard shortcuts: Space for sound overview, S for shape digest, D for detailed description, arrows to navigate points, L for next landmark, Shift L for previous landmark, T for table, Escape to stop. On mobile: double-tap for overview, three-finger tap for shape digest, long press for details, swipe to navigate.',
         );
       },
     });
+  }
+
+  /**
+   * Tier 3: Speak a detailed summary of the current series data.
+   * Includes: chart title, peak value and position, lowest value and position,
+   * mean, range, trend, and number of data points.
+   */
+  speakDetailedSummary(): void {
+    this.stop(); // Stop any audio tones so voice is completely clear
+    const s = this._model.series[this.cursor.seriesIndex];
+    if (!s) return;
+
+    const stats = this.analysis.stats.get(s.id);
+    if (!stats) return;
+
+    // Find peak and trough points
+    const peakPt = s.points.find((p) => p.y === stats.max);
+    const troughPt = s.points.find((p) => p.y === stats.min);
+    const unit = s.unit ? ` ${s.unit}` : '';
+
+    const parts: string[] = [];
+
+    // Chart context
+    parts.push(`Detailed summary for ${s.name} in chart: ${this._model.title}`);
+
+    // Peak
+    if (peakPt && peakPt.y !== null) {
+      parts.push(`Highest value: ${peakPt.yLabel}${unit} at ${peakPt.xLabel}`);
+    }
+
+    // Trough
+    if (troughPt && troughPt.y !== null) {
+      parts.push(`Lowest value: ${troughPt.yLabel}${unit} at ${troughPt.xLabel}`);
+    }
+
+    // Mean and range
+    parts.push(`Average value: ${stats.mean}${unit}`);
+    parts.push(`Range: ${stats.min} to ${stats.max}${unit}`);
+
+    // Trend
+    const trendNames: Record<string, string> = {
+      rising: 'upward',
+      falling: 'downward',
+      flat: 'flat with minimal change',
+      volatile: 'volatile with frequent fluctuations',
+    };
+    parts.push(`Overall trend: ${trendNames[stats.trend] ?? stats.trend}`);
+
+    // Data points
+    parts.push(`Total data points: ${s.points.length}`);
+
+    // First and last values
+    const firstPt = s.points[0];
+    const lastPt = s.points[s.points.length - 1];
+    if (firstPt && firstPt.y !== null && lastPt && lastPt.y !== null) {
+      const change = lastPt.y - firstPt.y;
+      const pctChange = firstPt.y !== 0
+        ? Math.round((change / Math.abs(firstPt.y)) * 100)
+        : 0;
+      parts.push(
+        `From ${firstPt.xLabel} (${firstPt.yLabel}) to ${lastPt.xLabel} (${lastPt.yLabel}), ` +
+        `a ${change >= 0 ? 'gain' : 'loss'} of ${Math.abs(pctChange)}%`,
+      );
+    }
+
+    const fullText = parts.join('. ') + '.';
+    this.announce(fullText, { priority: 'polite', immediate: true });
+    this.a11yTree.regions.announcePolite(fullText);
+    this.speakAloud(fullText);
+  }
+
+  /**
+   * Speaks text aloud through browser Web Speech API (window.speechSynthesis)
+   * so all users hear the voice explanation directly through speakers.
+   */
+  private speakAloud(text: string, onEnd?: () => void): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        utterance.lang = this.options.speech?.locale ?? this._model.locale ?? 'en-US';
+
+        let ended = false;
+        const handleEnd = () => {
+          if (!ended) {
+            ended = true;
+            onEnd?.();
+          }
+        };
+
+        utterance.onend = handleEnd;
+        utterance.onerror = handleEnd;
+
+        // Keep reference to prevent GC bug in Chromium
+        (window as unknown as { __ag_utterance?: SpeechSynthesisUtterance }).__ag_utterance = utterance;
+
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        setTimeout(() => onEnd?.(), 500);
+      }
+    } else {
+      setTimeout(() => onEnd?.(), 500);
+    }
   }
 
   private bindTouch(): void {
@@ -1012,14 +1151,27 @@ export class AuraGraphInstance {
       onNextSeries: () => this.nextSeries(),
       onPrevSeries: () => this.prevSeries(),
       onTwoFingerTap: () => {
+        // Tier 1: Play overview
         void this.playOverview();
       },
       onDoubleTap: () => {
+        // Tier 1: Toggle play/pause
         if (this._status === 'playing') {
           this.pause();
         } else {
           void this.playOverview();
         }
+      },
+      onThreeFingerTap: () => {
+        // Tier 2: Shape & Landmark Digest
+        void this.playDigest();
+      },
+      onLongPress: () => {
+        // Tier 3: Detailed Coordinate Summary
+        this.speakDetailedSummary();
+      },
+      onStop: () => {
+        this.stop();
       },
     });
   }

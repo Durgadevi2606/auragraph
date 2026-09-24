@@ -8,11 +8,17 @@ import type { ScaleType, VoiceId } from '../model/types';
 
 // ── Pitch & MIDI constants (AG-SDS-003 §3.1, §3.2) ──
 
-/** MIDI note for C3 (fundamental low register) */
+/** MIDI note for C2 (deep bass register, ~65 Hz) */
+export const MIDI_C2 = 36;
+
+/** MIDI note for C3 (fundamental low register, ~131 Hz) */
 export const MIDI_C3 = 48;
 
-/** MIDI note for C6 (fundamental high register) */
+/** MIDI note for C6 (fundamental high register, ~1047 Hz) */
 export const MIDI_C6 = 84;
+
+/** MIDI note for C7 (bright treble register, ~2093 Hz) */
+export const MIDI_C7 = 96;
 
 /** Standard tuning frequency for A4 in Hz */
 export const A4_FREQUENCY = 440;
@@ -20,11 +26,17 @@ export const A4_FREQUENCY = 440;
 /** MIDI note number for A4 */
 export const A4_MIDI = 69;
 
+/** C2 frequency in Hz (approx 65.41 Hz) */
+export const FREQ_C2 = A4_FREQUENCY * Math.pow(2, (MIDI_C2 - A4_MIDI) / 12);
+
 /** C3 frequency in Hz (approx 130.81 Hz) */
 export const FREQ_C3 = A4_FREQUENCY * Math.pow(2, (MIDI_C3 - A4_MIDI) / 12);
 
 /** C6 frequency in Hz (approx 1046.50 Hz) */
 export const FREQ_C6 = A4_FREQUENCY * Math.pow(2, (MIDI_C6 - A4_MIDI) / 12);
+
+/** C7 frequency in Hz (approx 2093.00 Hz) */
+export const FREQ_C7 = A4_FREQUENCY * Math.pow(2, (MIDI_C7 - A4_MIDI) / 12);
 
 // ── Stereo pan constants (AG-SDS-003 §3.1) ──
 
@@ -102,6 +114,7 @@ export const VOICE_CONCURRENT_REGISTERS: Record<VoiceId, VoiceRegister> = {
   'plucked-string': { minMidi: 48, maxMidi: 84 }, // C3–C6
 };
 
+/** Solo mode: Fundamental 3-octave range (C3–C6) */
 export const SOLO_REGISTER: VoiceRegister = {
   minMidi: MIDI_C3,
   maxMidi: MIDI_C6,

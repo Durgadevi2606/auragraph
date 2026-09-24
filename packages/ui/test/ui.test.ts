@@ -50,12 +50,16 @@ describe('@auragraph/ui — Accessible Control Bar & Dialogs', () => {
 
     const playBtn = handle.shadowRoot.querySelector('.ag-btn-play');
     const stopBtn = handle.shadowRoot.querySelector('.ag-btn-stop');
+    const digestBtn = handle.shadowRoot.querySelector('.ag-btn-digest');
+    const detailsBtn = handle.shadowRoot.querySelector('.ag-btn-details');
     const marksBtn = handle.shadowRoot.querySelector('.ag-btn-marks');
     const tableBtn = handle.shadowRoot.querySelector('.ag-btn-table');
     const speedSlider = handle.shadowRoot.querySelector('.ag-speed-slider');
 
     expect(playBtn).toBeTruthy();
     expect(stopBtn).toBeTruthy();
+    expect(digestBtn).toBeTruthy();
+    expect(detailsBtn).toBeTruthy();
     expect(marksBtn).toBeTruthy();
     expect(tableBtn).toBeTruthy();
     expect(speedSlider).toBeTruthy();

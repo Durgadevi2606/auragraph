@@ -139,7 +139,7 @@ function renderBellFlourish(
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, noteStart);
-    env.gain.exponentialRampToValueAtTime(0.8, noteStart + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.35, noteStart + 0.008);
     env.gain.exponentialRampToValueAtTime(0.0001, noteStart + noteDur);
 
     osc.connect(env);
@@ -169,7 +169,7 @@ function renderBassDrop(
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, noteStart);
-    env.gain.exponentialRampToValueAtTime(0.9, noteStart + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.4, noteStart + 0.012);
     env.gain.exponentialRampToValueAtTime(0.0001, noteStart + noteDur);
 
     osc.connect(env);

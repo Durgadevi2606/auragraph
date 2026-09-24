@@ -77,8 +77,10 @@ export {
   computeSlopeChirp,
   calculateOverviewTiming,
   getVoiceRegister,
+  MIDI_C2,
   MIDI_C3,
   MIDI_C6,
+  MIDI_C7,
   PAN_MIN,
   PAN_MAX,
   A4_FREQUENCY,
@@ -103,9 +105,11 @@ export {
   detectLandmarks,
   lttb,
   analyzeModel,
+  analyzeShape,
   MAX_LANDMARKS_DEFAULT,
   MIN_PROMINENCE_THRESHOLD,
 } from './domain/analysis/index.js';
+export type { ShapeDescriptor, CurveShape } from './domain/analysis/index.js';
 
 // ── Re-export planner ──
 export { buildPlan } from './domain/planner/index.js';
@@ -114,11 +118,13 @@ export type { PlanOptions } from './domain/planner/index.js';
 // ── Re-export formatter ──
 export {
   formatPointAnnouncement,
+  formatDetailedPoint,
+  formatShapeDigest,
   formatPreamble,
   formatLandmarkTag,
   LANDMARK_NAMES,
 } from './domain/formatter/index.js';
-export type { FormatPointOptions } from './domain/formatter/index.js';
+export type { FormatPointOptions, FormatDetailedPointOptions } from './domain/formatter/index.js';
 
 // ── Re-export FSM ──
 export {

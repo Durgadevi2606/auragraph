@@ -158,9 +158,9 @@ export function playVoice(
 }
 
 /**
- * Voice 1: Crystal Bell (FM synthesis)
- * Carrier: Sine, Modulator: Sine with ratio 3.5
- * Attack 8 ms, decay 400 ms. Metallic, ringing, bright.
+ * Voice 1: Crystal Bell (Optimized for Pure Pitch Differentiation & Salience)
+ * Pure fundamental sine carrier + subtle octave overtone for acoustic body
+ * + soft mallet strike transient. Attack 6 ms, clean articulation decay.
  */
 function renderCrystalBell(
   ctx: BaseAudioContext,
@@ -174,25 +174,39 @@ function renderCrystalBell(
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * 0.9), t + 0.008);
-  const decayDur = Math.min(dur, 0.4);
+  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * 0.85), t + 0.008);
+  // Clear articulation gap: note decays by 85% of duration so adjacent points never blur
+  const decayDur = Math.max(0.04, dur * 0.85);
   env.gain.exponentialRampToValueAtTime(0.0001, t + decayDur);
   env.connect(out);
 
+  // 1. Dominant fundamental carrier (sine wave) - crystal-clear pitch tracking
   const carrier = ctx.createOscillator();
   carrier.type = 'sine';
   applyPitchAndChirp(carrier.frequency, f0, chirp, t);
 
-  const modFreq = f0 * 3.5;
+  // 2. Harmonic overtone (2nd harmonic) for rich instrument warmth
+  const harmonic = ctx.createOscillator();
+  harmonic.type = 'sine';
+  applyPitchAndChirp(harmonic.frequency, f0 * 2, chirp, t);
+
+  const harmGain = ctx.createGain();
+  harmGain.gain.setValueAtTime(0.18, t);
+  harmGain.gain.exponentialRampToValueAtTime(0.001, t + decayDur);
+  harmonic.connect(harmGain);
+  harmGain.connect(env);
+
+  // 3. Crisp mallet strike transient (mild FM ratio 2.0, subtle index decaying in 30ms)
+  // Gives distinct "percussive strike" feel for each data point without dissonant sidebands
+  const modFreq = f0 * 2.0;
   const modulator = ctx.createOscillator();
   modulator.type = 'sine';
   modulator.frequency.setValueAtTime(modFreq, t);
 
   const modGain = ctx.createGain();
-  const initIndex = modFreq * 3.0;
-  const decayIndex = modFreq * 0.5;
+  const initIndex = Math.min(120, f0 * 0.2);
   modGain.gain.setValueAtTime(initIndex, t);
-  modGain.gain.exponentialRampToValueAtTime(Math.max(1, decayIndex), t + decayDur);
+  modGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
 
   modulator.connect(modGain);
   modGain.connect(carrier.frequency);
@@ -200,17 +214,18 @@ function renderCrystalBell(
 
   const stopTime = t + dur + 0.05;
   carrier.start(t);
+  harmonic.start(t);
   modulator.start(t);
   carrier.stop(stopTime);
+  harmonic.stop(stopTime);
   modulator.stop(stopTime);
 
-  nodes.push(carrier, modulator);
+  nodes.push(carrier, harmonic, modulator);
 }
 
 /**
- * Voice 2: Hollow Woodblock
- * Triangle + bandpass 700 Hz Q 4 transient
- * Attack 8 ms, decay 120 ms. Warm, dry knock.
+ * Voice 2: Hollow Woodblock (Pitch-tracking resonant wood mallet)
+ * Triangle wave with pitch-tracking bandpass filter
  */
 function renderHollowWoodblock(
   ctx: BaseAudioContext,
@@ -224,8 +239,8 @@ function renderHollowWoodblock(
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + 0.008);
-  const decayDur = Math.min(dur, 0.12);
+  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * 0.85), t + 0.008);
+  const decayDur = Math.max(0.04, Math.min(dur * 0.8, 0.25));
   env.gain.exponentialRampToValueAtTime(0.0001, t + decayDur);
   env.connect(out);
 
@@ -233,10 +248,11 @@ function renderHollowWoodblock(
   osc.type = 'triangle';
   applyPitchAndChirp(osc.frequency, f0, chirp, t);
 
+  // Pitch-tracking bandpass filter centered on the note's pitch!
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(700, t);
-  filter.Q.setValueAtTime(4, t);
+  filter.frequency.setValueAtTime(f0, t);
+  filter.Q.setValueAtTime(2.5, t);
 
   osc.connect(filter);
   filter.connect(env);
@@ -249,9 +265,8 @@ function renderHollowWoodblock(
 }
 
 /**
- * Voice 3: Acoustic Bass
- * Triangle + sine sub, lowpass 300 Hz Q 1
- * Attack 12 ms, decay 500 ms. Resonant, deep.
+ * Voice 3: Acoustic Bass (Pitch-tracking warm resonant bass)
+ * Triangle + sub-sine with dynamic lowpass tracking
  */
 function renderAcousticBass(
   ctx: BaseAudioContext,
@@ -265,15 +280,16 @@ function renderAcousticBass(
 ) {
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * 0.95), t + 0.012);
-  const decayDur = Math.min(dur, 0.5);
+  env.gain.exponentialRampToValueAtTime(Math.max(0.001, gain * 0.9), t + 0.008);
+  const decayDur = Math.max(0.05, Math.min(dur * 0.85, 0.45));
   env.gain.exponentialRampToValueAtTime(0.0001, t + decayDur);
   env.connect(out);
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(300, t);
-  filter.Q.setValueAtTime(1, t);
+  // Pitch tracking: opens up to 3x fundamental so higher pitches are never muffled
+  filter.frequency.setValueAtTime(Math.max(450, f0 * 3), t);
+  filter.Q.setValueAtTime(1.2, t);
   filter.connect(env);
 
   const osc1 = ctx.createOscillator();

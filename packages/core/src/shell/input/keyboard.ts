@@ -7,6 +7,23 @@
  * 2. Calls preventDefault() ONLY on keys actually consumed.
  * 3. Single-letter shortcuts are disabled while any text input has focus.
  * 4. Escape ALWAYS stops audio and never creates a keyboard trap.
+ *
+ * 3-TIER SHORTCUT MAP:
+ * Space     → Tier 1: Play/Pause Pure-Sound Overview
+ * S         → Tier 2: Shape & Landmark Voice Digest
+ * D         → Tier 3: Detailed Coordinate Summary (peak, min, coords)
+ * ←/→       → Step to prev/next point (Tier 3 inspector)
+ * ↑/↓       → Switch series
+ * L         → Next landmark
+ * Shift+L   → Previous landmark
+ * Home/End  → First/last point
+ * X         → Speak context preamble
+ * T         → Toggle data table
+ * Escape    → Stop all audio
+ * +/-       → Speed up/down
+ * ?         → Help
+ * 1-9       → Solo series
+ * 0         → All series
  */
 
 export interface KeyboardActions {
@@ -145,7 +162,8 @@ export function bindKeyboardController(
           } else if (key === '0') {
             actions.onAllSeries();
             consumed = true;
-          } else if (lower === 'l') {
+          } else if (lower === 's' || lower === 'l') {
+            // S & L = Tier 2: Shape & Landmark Voice Digest
             actions.onPlayDigest();
             consumed = true;
           } else if (lower === 'x') {
@@ -155,6 +173,7 @@ export function bindKeyboardController(
             actions.onToggleTable();
             consumed = true;
           } else if (lower === 'd') {
+            // D = Tier 3: Detailed Coordinate Inspector
             actions.onDescribe();
             consumed = true;
           } else if (key === '+' || key === '=') {
@@ -183,3 +202,4 @@ export function bindKeyboardController(
     container.removeEventListener('keydown', handler);
   };
 }
+

@@ -124,6 +124,19 @@ export const UI_STYLES = /* css */ `
   color: #ffffff;
 }
 
+.ag-btn-secondary {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  border: none;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.3);
+}
+
+.ag-btn-secondary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.45);
+}
+
 .ag-btn-icon {
   padding: 6px;
   border-radius: 6px;
@@ -260,6 +273,20 @@ export const UI_STYLES = /* css */ `
   border-radius: 4px;
   padding: 2px 6px;
   white-space: nowrap;
+}
+
+/* ── Mobile Gesture Hint ── */
+.ag-mobile-hint {
+  display: none;
+  font-size: 11px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 6px 0 0;
+  line-height: 1.6;
+}
+
+.ag-mobile-hint strong {
+  color: #67e8f9;
 }
 
 /* ── Modal Dialogs ── */
@@ -412,4 +439,157 @@ export const UI_STYLES = /* css */ `
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   color: #38bdf8;
 }
+
+/* ══════════════════════════════════════════════ */
+/* ── MOBILE RESPONSIVE DESIGN ── */
+/* ══════════════════════════════════════════════ */
+
+/* Tablets and large phones */
+@media (max-width: 768px) {
+  .ag-bar {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+
+  .ag-toolbar {
+    gap: 6px;
+  }
+
+  .ag-btn {
+    min-height: 44px; /* Apple HIG minimum touch target */
+    min-width: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+
+  .ag-btn-primary,
+  .ag-btn-secondary {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ag-speed-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .ag-speed-slider {
+    width: 120px;
+    height: 8px;
+  }
+
+  .ag-speed-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .ag-mirror-text {
+    white-space: normal;
+    font-size: 12px;
+  }
+
+  .ag-mobile-hint {
+    display: block;
+  }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+  .ag-bar {
+    padding: 8px;
+    gap: 6px;
+    margin-top: 8px;
+    border-radius: 8px;
+  }
+
+  .ag-header {
+    padding-bottom: 6px;
+  }
+
+  .ag-brand {
+    font-size: 12px;
+  }
+
+  .ag-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  .ag-btn {
+    min-height: 48px;
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+
+  .ag-btn-prev,
+  .ag-btn-next {
+    grid-column: span 1;
+  }
+
+  .ag-btn-table {
+    grid-column: span 1;
+  }
+
+  .ag-series-bar {
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 0;
+  }
+
+  .ag-series-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ag-btn-pill {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .ag-speed-group {
+    padding: 4px 0;
+  }
+
+  .ag-mirror {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .ag-provenance-badge {
+    align-self: flex-end;
+  }
+}
+
+/* Touch device detection — larger hit targets */
+@media (pointer: coarse) {
+  .ag-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 16px;
+  }
+
+  .ag-btn-icon {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px;
+  }
+
+  .ag-speed-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ag-mobile-hint {
+    display: block;
+  }
+}
 `;
+

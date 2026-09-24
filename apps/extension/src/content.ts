@@ -261,24 +261,48 @@ async function sonifyImageWithAi(entry: DetectedItem, srcUrlOverride?: string): 
     const base64Info = imageToBase64(img);
     const targetUrl = srcUrlOverride || img.currentSrc || img.src;
 
-    const res = await fetch(`${proxyUrl}/api/scan-chart`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        imageBase64: base64Info?.data,
-        mimeType: base64Info?.mimeType,
-        imageUrl: base64Info ? undefined : targetUrl,
-      }),
+    // Route through background service worker to avoid mixed-content blocks
+    // (content script on HTTPS page can't fetch HTTP localhost directly)
+    const json = await new Promise<{ success: boolean; data: ChartModelInput; error?: string }>((resolve, reject) => {
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        chrome.runtime.sendMessage(
+          {
+            type: 'VISION_AI_SCAN',
+            proxyUrl,
+            imageBase64: base64Info?.data,
+            mimeType: base64Info?.mimeType,
+            imageUrl: base64Info ? undefined : targetUrl,
+          },
+          (response) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+            } else if (!response) {
+              reject(new Error('No response from background worker'));
+            } else {
+              resolve(response);
+            }
+          },
+        );
+      } else {
+        // Fallback to direct fetch (e.g. testing environment or standalone web context)
+        fetch(`${proxyUrl}/api/scan-chart`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: base64Info?.data,
+            mimeType: base64Info?.mimeType,
+            imageUrl: base64Info ? undefined : targetUrl,
+          }),
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
+            return res.json();
+          })
+          .then(resolve)
+          .catch(reject);
+      }
     });
 
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || `Server responded with ${res.status}`);
-    }
-
-    const json = (await res.json()) as { success: boolean; data: ChartModelInput; error?: string };
     if (!json.success || !json.data) {
       throw new Error(json.error || 'Failed to extract chart data from image');
     }
@@ -369,8 +393,23 @@ function mountBadge(el: HTMLElement, isImage: boolean): void {
     isImage,
   };
 
-  badge.addEventListener('click', (e) => {
+  // Prevent clicks from propagating to parent <a> tags (critical for Google Images etc.)
+  container.addEventListener('click', (e) => {
+    e.preventDefault();
     e.stopPropagation();
+    e.stopImmediatePropagation();
+  });
+  container.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+  });
+  container.addEventListener('mouseup', (e) => {
+    e.stopPropagation();
+  });
+
+  badge.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
     if (isImage) {
       sonifyImageWithAi(entry);
     } else {
